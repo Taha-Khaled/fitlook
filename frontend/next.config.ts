@@ -15,6 +15,8 @@ requireEnv('API_BASE_URL')
 const imagesBaseUrl = new URL(requireEnv('IMAGES_BASE_URL'))
 
 const nextConfig: NextConfig = {
+  // One server.js with only the modules it needs, for hosts that run `node server.js` (MonsterASP).
+  output: 'standalone',
   images: {
     remotePatterns: [new URL(`${imagesBaseUrl.origin}/images/**`)],
     dangerouslyAllowLocalIP: LOCAL_HOSTS.has(imagesBaseUrl.hostname),
