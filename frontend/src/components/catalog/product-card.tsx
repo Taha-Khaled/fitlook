@@ -3,8 +3,8 @@ import Link from 'next/link'
 import { Badge } from '@/components/ui/badge'
 import type { ProductSummary } from '@/lib/api/types'
 import { getConfig } from '@/lib/config'
-import { formatMoney } from '@/lib/format/money'
 import { CARD_SIZES, imageAlt, imageSrc, isPlaceholder } from '@/lib/images'
+import { Price } from './price'
 
 interface ProductCardProps {
   product: ProductSummary
@@ -37,7 +37,7 @@ export function ProductCard({ product, preload = false }: Readonly<ProductCardPr
         </div>
         <h3 className="text-sm font-medium">{product.name}</h3>
       </Link>
-      <p className="text-sm font-semibold">{formatMoney(product.price)}</p>
+      <Price price={product.price} compareAtPrice={product.compareAtPrice} className="text-sm" />
       {product.colors.length > 0 && (
         <ul className="flex gap-1.5" aria-label={`Colors: ${colorNames}`}>
           {product.colors.map((color) => (

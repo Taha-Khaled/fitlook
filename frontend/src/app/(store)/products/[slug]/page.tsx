@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { cache } from 'react'
+import { Price } from '@/components/catalog/price'
 import type { CartMode } from '@/components/product/add-to-cart'
 import { ProductView } from '@/components/product/product-view'
 import { getProduct } from '@/lib/api/catalog'
@@ -9,7 +10,6 @@ import type { ProductDetails } from '@/lib/api/types'
 import { getSession } from '@/lib/auth/session'
 import { categoryHref } from '@/lib/catalog/product-query'
 import { getConfig } from '@/lib/config'
-import { formatMoney } from '@/lib/format/money'
 import { withAbsoluteImageUrls } from '@/lib/images'
 import { metaDescription } from '@/lib/seo'
 
@@ -51,7 +51,7 @@ export default async function ProductPage({ params }: Readonly<ProductPageProps>
           </Link>
         </nav>
         <h1 className="text-2xl font-semibold sm:text-3xl">{product.name}</h1>
-        <p className="text-xl font-semibold">{formatMoney(product.price)}</p>
+        <Price price={product.price} compareAtPrice={product.compareAtPrice} className="text-xl" />
         <p className="whitespace-pre-line text-muted-foreground">{product.description}</p>
       </div>
     </ProductView>

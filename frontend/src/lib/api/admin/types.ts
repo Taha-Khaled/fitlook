@@ -37,6 +37,7 @@ export interface AdminProductListItem {
   slug: string
   category: { id: number; name: string }
   price: number
+  compareAtPrice: number | null
   isActive: boolean
   isFeatured: boolean
   variantCount: number
@@ -74,6 +75,7 @@ export interface AdminProductDetails {
   slug: string
   description: string
   price: number
+  compareAtPrice: number | null
   category: { id: number; name: string; parentName: string }
   isActive: boolean
   isFeatured: boolean
@@ -89,6 +91,8 @@ export interface SaveProductInput {
   slug: string | null
   description: string
   price: number
+  /** The price before the discount; null for no discount. Must be above `price`. */
+  compareAtPrice: number | null
   categoryId: number
   isFeatured: boolean
 }
