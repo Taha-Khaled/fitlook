@@ -1,0 +1,3 @@
+# Web Deploy publish settings contain the deploy password
+*.publishSettings
+*.pubxml.user
