@@ -25,12 +25,12 @@ export function Price({ price, compareAtPrice, className }: Readonly<PriceProps>
 
   return (
     <p className={cn('flex flex-wrap items-baseline gap-x-2 gap-y-1', className)}>
-      <span className="font-semibold text-destructive">{formatMoney(price)}</span>
+      <span className="font-semibold text-foreground">{formatMoney(price)}</span>
       <del className="text-[0.85em] text-muted-foreground">
         <span className="sr-only">Price before discount: </span>
         {formatMoney(compareAtPrice)}
       </del>
-      <span className="rounded bg-destructive/10 px-1.5 py-0.5 text-xs font-medium text-destructive">
+      <span className="rounded bg-foreground px-1.5 py-0.5 text-xs font-medium text-background">
         −{discountPercent(price, compareAtPrice)}%
       </span>
     </p>
