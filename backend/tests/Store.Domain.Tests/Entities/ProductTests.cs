@@ -70,6 +70,55 @@ public class ProductTests
     }
 
     [Fact]
+    public void Create_WithoutCompareAtPrice_IsNotDiscounted()
+    {
+        var product = Product.Create(4, "Test Hoodie", "test-hoodie", "Warm", 500m, false, Now);
+
+        product.CompareAtPrice.ShouldBeNull();
+    }
+
+    [Fact]
+    public void Create_KeepsCompareAtPrice_AboveThePrice()
+    {
+        var product = Product.Create(4, "Test Hoodie", "test-hoodie", "Warm", 899m, false, Now, compareAtPrice: 1090m);
+
+        product.Price.ShouldBe(899m);
+        product.CompareAtPrice.ShouldBe(1090m);
+    }
+
+    [Theory]
+    [InlineData(500)]
+    [InlineData(499.99)]
+    [InlineData(0)]
+    public void Create_CompareAtPriceNotAboveThePrice_Throws(decimal compareAtPrice)
+    {
+        Should.Throw<DomainException>(() => Product.Create(4, "Test Hoodie", "test-hoodie", "Warm", 500m, false, Now, compareAtPrice));
+    }
+
+    [Fact]
+    public void UpdateDetails_SetsAndClearsCompareAtPrice()
+    {
+        var product = Product.Create(4, "Test Hoodie", "test-hoodie", "Warm", 500m, false, Now);
+
+        product.UpdateDetails(4, "Test Hoodie", "test-hoodie", "Warm", 690m, false, compareAtPrice: 890m);
+        product.CompareAtPrice.ShouldBe(890m);
+
+        product.UpdateDetails(4, "Test Hoodie", "test-hoodie", "Warm", 690m, false);
+        product.CompareAtPrice.ShouldBeNull();
+    }
+
+    [Fact]
+    public void UpdateDetails_CompareAtPriceNotAboveThePrice_ThrowsAndKeepsValues()
+    {
+        var product = Product.Create(4, "Test Hoodie", "test-hoodie", "Warm", 500m, false, Now, compareAtPrice: 600m);
+
+        Should.Throw<DomainException>(() => product.UpdateDetails(4, "Test Hoodie", "test-hoodie", "Warm", 700m, false, 600m));
+
+        product.Price.ShouldBe(500m);
+        product.CompareAtPrice.ShouldBe(600m);
+    }
+
+    [Fact]
     public void ActivateAndDeactivate_FlipTheFlag_AndAreIdempotent()
     {
         var product = Product.Create(4, "Test Hoodie", "test-hoodie", "Warm", 500m, false, Now);

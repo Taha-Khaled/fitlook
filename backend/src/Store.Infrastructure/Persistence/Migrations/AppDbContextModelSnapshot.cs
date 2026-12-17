@@ -162,6 +162,12 @@ namespace Store.Infrastructure.Persistence.Migrations
                             Id = 8,
                             HexCode = "#6B4423",
                             Name = "Brown"
+                        },
+                        new
+                        {
+                            Id = 9,
+                            HexCode = "#800020",
+                            Name = "Burgundy"
                         });
                 });
 
@@ -308,6 +314,10 @@ namespace Store.Infrastructure.Persistence.Migrations
                     b.Property<int>("CategoryId")
                         .HasColumnType("int");
 
+                    b.Property<decimal?>("CompareAtPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -347,6 +357,8 @@ namespace Store.Infrastructure.Persistence.Migrations
 
                     b.ToTable("Products", null, t =>
                         {
+                            t.HasCheckConstraint("CK_Products_CompareAtPrice", "[CompareAtPrice] IS NULL OR [CompareAtPrice] > [Price]");
+
                             t.HasCheckConstraint("CK_Products_Price", "[Price] > 0");
                         });
                 });

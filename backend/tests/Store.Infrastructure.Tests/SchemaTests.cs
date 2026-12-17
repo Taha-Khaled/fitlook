@@ -17,7 +17,8 @@ public class SchemaTests : IAsyncLifetime
 
     private static readonly string[] ExpectedCheckConstraints =
     [
-        "CK_Products_Price", "CK_ProductVariants_Stock", "CK_CartItems_Quantity", "CK_OrderItems_Quantity"
+        "CK_Products_Price", "CK_Products_CompareAtPrice", "CK_ProductVariants_Stock", "CK_CartItems_Quantity",
+        "CK_OrderItems_Quantity"
     ];
 
     // data-model.md "Requirement mapping": FR-003 and FR-004.
@@ -186,7 +187,7 @@ public class SchemaTests : IAsyncLifetime
         var colors = await context.Colors.OrderBy(c => c.Id).Select(c => c.Name).ToListAsync();
         var sizes = await context.Sizes.OrderBy(s => s.DisplayOrder).Select(s => s.Name).ToListAsync();
 
-        colors.ShouldBe(["Black", "White", "Navy", "Gray", "Beige", "Red", "Blue", "Brown"]);
+        colors.ShouldBe(["Black", "White", "Navy", "Gray", "Beige", "Red", "Blue", "Brown", "Burgundy"]);
         sizes.ShouldBe(["XS", "S", "M", "L", "XL", "XXL", "38", "39", "40", "41", "42", "43", "44", "45"]);
     }
 

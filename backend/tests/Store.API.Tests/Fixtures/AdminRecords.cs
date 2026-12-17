@@ -21,7 +21,8 @@ public sealed record AdminProductBody(
     bool IsFeatured,
     DateTime CreatedAt,
     List<AdminVariantBody> Variants,
-    List<AdminImageBody> Images);
+    List<AdminImageBody> Images,
+    decimal? CompareAtPrice = null);
 
 public sealed record AdminListCategoryBody(int Id, string Name);
 

@@ -24,6 +24,7 @@ public class ColorConfiguration : IEntityTypeConfiguration<Color>
             new { Id = 5, Name = "Beige", HexCode = "#D8C8A8" },
             new { Id = 6, Name = "Red", HexCode = "#C0392B" },
             new { Id = 7, Name = "Blue", HexCode = "#2E6DB4" },
-            new { Id = 8, Name = "Brown", HexCode = "#6B4423" });
+            new { Id = 8, Name = "Brown", HexCode = "#6B4423" },
+            new { Id = 9, Name = "Burgundy", HexCode = "#800020" });
     }
 }
