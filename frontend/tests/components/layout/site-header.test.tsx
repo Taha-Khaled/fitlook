@@ -5,7 +5,7 @@ import { SiteHeader } from '@/components/layout/site-header'
 describe('SiteHeader', () => {
   it('links the logo to the home page', () => {
     render(<SiteHeader />)
-    expect(screen.getByRole('link', { name: 'Store' })).toHaveAttribute('href', '/')
+    expect(screen.getByRole('link', { name: 'Fit Look' })).toHaveAttribute('href', '/')
   })
 
   it('has a search form that sends `search` to /products with GET', () => {

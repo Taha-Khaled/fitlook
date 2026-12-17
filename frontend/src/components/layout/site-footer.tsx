@@ -1,14 +1,21 @@
+import Image from 'next/image'
 import Link from 'next/link'
 import type { CategoryNode } from '@/lib/api/types'
 import { categoryHref } from '@/lib/catalog/product-query'
-import { STORE_NAME } from '@/lib/site'
+import { STORE_LOGO, STORE_NAME } from '@/lib/site'
 
 export function SiteFooter({ categories = [] }: Readonly<{ categories?: CategoryNode[] }>) {
   return (
     <footer className="mt-12 border-t bg-muted/40">
       <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-8 text-sm text-muted-foreground sm:flex-row sm:justify-between">
         <div>
-          <p className="font-semibold text-foreground">{STORE_NAME}</p>
+          <Image
+            src={STORE_LOGO.src}
+            alt={STORE_NAME}
+            width={STORE_LOGO.width}
+            height={STORE_LOGO.height}
+            className="mb-2 h-8 w-auto mix-blend-multiply"
+          />
           <p>Clothes and shoes. All prices in EGP. Cash on delivery.</p>
         </div>
         <nav aria-label="Footer">
