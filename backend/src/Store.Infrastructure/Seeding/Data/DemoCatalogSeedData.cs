@@ -1,22 +1,10 @@
 namespace Store.Infrastructure.Seeding.Data;
 
-public sealed record CategorySeed(string Name, string Slug, string? ParentSlug, string? SkuCode);
-
-public sealed record ProductSeed(
-    int Number,
-    string Name,
-    string Slug,
-    string Description,
-    decimal Price,
-    bool IsFeatured,
-    string CategorySlug,
-    IReadOnlyList<string> Colors,
-    IReadOnlyList<string> Sizes);
-
-public sealed record SpecialStockSeed(string ProductSlug, string Color, string Size, int Stock);
-
-/// <summary>Catalog seed content (spec.md "Seed Data"). Color order matters: it feeds the stock rule.</summary>
-public static class CatalogSeedData
+/// <summary>
+/// The demo catalog of specs 001-007 (spec.md "Seed Data"), with its demo orders. The automated
+/// tests run against it (<c>Seed:Catalog</c> = Demo). Color order matters: it feeds the stock rule.
+/// </summary>
+public static class DemoCatalogSeedData
 {
     private static readonly string[] ClothingSizes = ["XS", "S", "M", "L", "XL", "XXL"];
     private static readonly string[] ShoeSizes = ["38", "39", "40", "41", "42", "43", "44", "45"];
@@ -117,6 +105,8 @@ public static class CatalogSeedData
         new("everyday-white-sneakers", "White", "43", 3),
         new("leather-derby-shoes", "Brown", "44", 1)
     ];
+
+    public static readonly CatalogSeedSet Set = new(Categories, ColorCodes, Products, SpecialStock, DemoOrderSeedData.Orders);
 
     private static string[] Clothing(string from, string to) => Range(ClothingSizes, from, to);
 

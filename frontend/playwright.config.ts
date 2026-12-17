@@ -28,6 +28,8 @@ const apiEnv = {
   ConnectionStrings__Store: e2eConnectionString(),
   Seed__AdminPassword: requireEnv('E2E_ADMIN_PASSWORD'),
   Seed__CustomerPassword: requireEnv('E2E_CUSTOMER_PASSWORD'),
+  // The e2e specs are written against the demo catalog, not the store's own products.
+  Seed__Catalog: 'Demo',
 } as Record<string, string>
 
 const storeEnv = {
