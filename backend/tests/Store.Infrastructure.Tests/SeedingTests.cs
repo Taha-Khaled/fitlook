@@ -97,6 +97,32 @@ public class SeedingTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Seed_FitLookCatalog_CreatesTheStoresProducts_WithDiscountsAndSoldOutHoodies()
+    {
+        var options = Seeders.DefaultOptions();
+        options.Catalog = SeedCatalog.FitLook;
+        await SeedAsync(options);
+        await using var context = _db.CreateContext();
+
+        (await CountRowsAsync()).ShouldBe(new RowCounts(2, 3, 5, 20, 20, 0, 0));
+        var products = await context.Products
+            .Select(p => new { p.Slug, p.Price, p.CompareAtPrice, p.IsActive, Stock = p.Variants.Sum(v => v.Stock) })
+            .ToListAsync();
+        products.Select(p => (p.Slug, p.Price, p.CompareAtPrice)).ShouldBe(
+        [
+            ("black-sweatshirt", 899m, (decimal?)1090m),
+            ("hoodie-grey", 899m, 1090m),
+            ("hoodie-burgundy", 899m, 1090m),
+            ("pant-black", 690m, 890m),
+            ("pant-grey", 690m, 890m)
+        ], ignoreOrder: true);
+        products.ShouldAllBe(p => p.IsActive);
+        products.Where(p => p.Stock == 0).Select(p => p.Slug).ShouldBe(["black-sweatshirt", "hoodie-burgundy"], ignoreOrder: true);
+        (await context.ProductImages.CountAsync(i => i.IsMain)).ShouldBe(5);
+        (await context.ProductVariants.SingleAsync(v => v.Sku == "MHD-003-BRG-XL")).Stock.ShouldBe(0);
+    }
+
+    [Fact]
     public async Task Seed_Products_MatchSpecPriceFeaturedAndCategory()
     {
         await SeedAsync(Seeders.DefaultOptions());

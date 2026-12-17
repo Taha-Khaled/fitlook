@@ -128,6 +128,7 @@ function toListItem(product: AdminProductDetails): AdminProductListItem {
     slug: product.slug,
     category: { id: product.category.id, name: product.category.name },
     price: product.price,
+    compareAtPrice: product.compareAtPrice,
     isActive: product.isActive,
     isFeatured: product.isFeatured,
     variantCount: product.variants.length,
@@ -201,6 +202,7 @@ interface SaveBody {
   slug: string | null
   description: string
   price: number
+  compareAtPrice?: number | null
   categoryId: number
   isFeatured: boolean
 }
@@ -228,6 +230,7 @@ async function createProduct(request: Request) {
     slug: checked.slug!,
     description: body.description,
     price: body.price,
+    compareAtPrice: body.compareAtPrice ?? null,
     category: checked.category!,
     isActive: false,
     isFeatured: body.isFeatured,
@@ -250,6 +253,7 @@ async function updateProduct(request: Request, id: unknown) {
     slug: checked.slug,
     description: body.description,
     price: body.price,
+    compareAtPrice: body.compareAtPrice ?? null,
     category: checked.category,
     isFeatured: body.isFeatured,
   })

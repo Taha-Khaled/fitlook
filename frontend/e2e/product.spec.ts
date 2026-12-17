@@ -4,7 +4,7 @@ import { expect, test } from './fixtures'
 
 test('classic-cotton-t-shirt: colors switch images, White has no L, Black/M is limited to 1 (AC5)', async ({ page }) => {
   await page.goto('/products/classic-cotton-t-shirt')
-  await expect(page).toHaveTitle('Classic Cotton T-Shirt | Store')
+  await expect(page).toHaveTitle('Classic Cotton T-Shirt | Fit Look')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Classic Cotton T-Shirt')
 
   const colors = page.getByRole('group', { name: /^Color/ })

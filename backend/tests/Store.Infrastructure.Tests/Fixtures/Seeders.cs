@@ -16,7 +16,8 @@ public static class Seeders
     public static SeedOptions DefaultOptions() => new()
     {
         AdminPassword = AdminPassword,
-        CustomerPassword = CustomerPassword
+        CustomerPassword = CustomerPassword,
+        Catalog = SeedCatalog.Demo
     };
 
     public static DatabaseSeeder CreateDatabaseSeeder(

@@ -34,6 +34,13 @@ public sealed class SaveProductRequestValidator : AbstractValidator<SaveProductR
             .LessThanOrEqualTo(MaxPrice)
             .PrecisionScale(9, 2, ignoreTrailingZeros: true);
 
+        RuleFor(request => request.CompareAtPrice)
+            .GreaterThan(request => request.Price)
+            .WithMessage("'Compare At Price' must be greater than the price.")
+            .LessThanOrEqualTo(MaxPrice)
+            .PrecisionScale(9, 2, ignoreTrailingZeros: true)
+            .When(request => request.CompareAtPrice is not null);
+
         RuleFor(request => request.CategoryId)
             .GreaterThan(0);
     }

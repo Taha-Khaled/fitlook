@@ -96,6 +96,21 @@ public class ConstraintTests : IAsyncLifetime
         });
     }
 
+    [Theory]
+    [InlineData(1900, false)]
+    [InlineData(1899.99, false)]
+    [InlineData(1900.01, true)]
+    public async Task ProductCompareAtPrice_MustBeGreaterThanPrice(double compareAtPrice, bool accepted)
+    {
+        // running-shoes costs 1900 (spec.md "Products").
+        await ShouldMatchAsync(accepted, async () =>
+        {
+            await using var context = _db.CreateContext();
+            await context.Products.Where(p => p.Slug == NeverOrderedProduct)
+                .ExecuteUpdateAsync(s => s.SetProperty(p => p.CompareAtPrice, (decimal)compareAtPrice));
+        });
+    }
+
     [Fact]
     public async Task DuplicateProductColorSize_IsRejected()
     {

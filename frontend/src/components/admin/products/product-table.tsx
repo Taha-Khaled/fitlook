@@ -26,6 +26,12 @@ function ProductRow({ product, imagesBaseUrl }: Readonly<{ product: AdminProduct
       <StackedCell label="Category">{product.category.name}</StackedCell>
       <StackedCell label="Price">
         <span className="tabular-nums">{formatMoney(product.price)}</span>
+        {product.compareAtPrice !== null && (
+          <del className="ml-2 text-xs text-muted-foreground tabular-nums">
+            <span className="sr-only">Price before discount: </span>
+            {formatMoney(product.compareAtPrice)}
+          </del>
+        )}
       </StackedCell>
       <StackedCell label="Status">
         <span className="flex flex-wrap gap-1">

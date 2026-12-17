@@ -38,6 +38,57 @@ public class AdminProductUpdateTests(StoreApiFactory factory) : IClassFixture<St
     }
 
     [Fact]
+    public async Task CompareAtPrice_IsSaved_AndClearedWhenOmitted()
+    {
+        using var admin = await factory.LoginAdminAsync();
+        var category = await factory.CategoryIdAsync("men-t-shirts");
+        var product = await admin.CreateProductOkAsync("Discount Tee", category);
+        product.CompareAtPrice.ShouldBeNull();
+
+        var discounted = await (await admin.PutProductAsync(product.Id, new
+        {
+            name = "Discount Tee",
+            description = string.Empty,
+            price = 690m,
+            compareAtPrice = 890m,
+            categoryId = category,
+            isFeatured = false
+        })).ReadOkAsync<AdminProductBody>();
+        var cleared = await (await admin.PutProductAsync(product.Id, AdminRecords.ProductBody("Discount Tee", category, price: 690m)))
+            .ReadOkAsync<AdminProductBody>();
+
+        discounted.Price.ShouldBe(690m);
+        discounted.CompareAtPrice.ShouldBe(890m);
+        cleared.CompareAtPrice.ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData(690)]
+    [InlineData(500)]
+    public async Task CompareAtPrice_NotAboveThePrice_Returns400(int compareAtPrice)
+    {
+        using var admin = await factory.LoginAdminAsync();
+        var category = await factory.CategoryIdAsync("men-t-shirts");
+        var product = await admin.CreateProductOkAsync($"Bad Discount Tee {compareAtPrice}", category);
+
+        var response = await admin.PutProductAsync(product.Id, new
+        {
+            name = product.Name,
+            description = string.Empty,
+            price = 690m,
+            compareAtPrice = (decimal)compareAtPrice,
+            categoryId = category,
+            isFeatured = false
+        });
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var error = await response.ReadErrorAsync();
+        error.Code.ShouldBe("validationFailed");
+        error.Errors.ShouldNotBeNull();
+        error.Errors.Keys.ShouldContain("compareAtPrice");
+    }
+
+    [Fact]
     public async Task NewSlug_IsSaved_AndItsOwnSlugIsAllowed()
     {
         using var admin = await factory.LoginAdminAsync();

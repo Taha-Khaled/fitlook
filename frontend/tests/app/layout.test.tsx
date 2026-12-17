@@ -96,7 +96,7 @@ describe('root layout', () => {
     expect(callCount('GET /api/cart')).toBe(0)
   })
 
-  it('titles pages as "<page> | Store"', () => {
-    expect(metadata.title).toEqual({ default: 'Store', template: '%s | Store' })
+  it('titles pages as "<page> | Fit Look"', () => {
+    expect(metadata.title).toEqual({ default: 'Fit Look', template: '%s | Fit Look' })
   })
 })

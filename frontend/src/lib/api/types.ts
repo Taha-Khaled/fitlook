@@ -40,6 +40,8 @@ export interface ProductSummary {
   name: string
   slug: string
   price: number
+  /** The price before the discount; null when the product is not discounted. */
+  compareAtPrice: number | null
   categoryName: string
   isFeatured: boolean
   /** Null when the product has no main image. */
@@ -89,6 +91,8 @@ export interface ProductDetails {
   slug: string
   description: string
   price: number
+  /** The price before the discount; null when the product is not discounted. */
+  compareAtPrice: number | null
   category: { name: string; slug: string; parentName: string }
   colors: ProductColor[]
   sizes: ProductSize[]

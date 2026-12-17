@@ -18,6 +18,13 @@ describe('ProductCard', () => {
     expect(screen.getByText(/^EGP.350\.00$/).textContent).toBe(`EGP${NBSP}350.00`)
   })
 
+  it('shows a discounted price, the price before discount crossed out, and the percentage', () => {
+    render(<ProductCard product={{ ...tshirt, price: 899, compareAtPrice: 1090 }} />)
+    expect(screen.getByText(/^EGP.899\.00$/)).toBeInTheDocument()
+    expect(screen.getByText('Price before discount:').closest('del')).toHaveTextContent(/EGP.1,090\.00/)
+    expect(screen.getByText('−18%')).toBeInTheDocument()
+  })
+
   it('loads the main image from the images host through next/image, with the product name as alt', () => {
     render(<ProductCard product={tshirt} />)
     const img = screen.getByRole('img', { name: 'Classic Cotton T-Shirt' })

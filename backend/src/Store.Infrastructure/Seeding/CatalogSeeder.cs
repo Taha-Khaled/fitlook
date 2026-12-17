@@ -8,8 +8,9 @@ using Store.Infrastructure.Seeding.Data;
 namespace Store.Infrastructure.Seeding;
 
 /// <summary>
-/// Seeds categories, products, variants, images and the demo orders as one all-or-nothing group,
-/// only when no product exists (spec FR-019, FR-021 to FR-023).
+/// Seeds categories, products, variants, images and the demo orders of the configured catalog
+/// (<see cref="SeedOptions.Catalog"/>) as one all-or-nothing group, only when no product exists
+/// (spec FR-019, FR-021 to FR-023).
 /// </summary>
 public sealed class CatalogSeeder(
     IAppDbContext db,
@@ -19,6 +20,8 @@ public sealed class CatalogSeeder(
 {
     private const int ProductAgeInDays = 60;
     private const string ImageUrlPrefix = "/images/products/";
+
+    private CatalogSeedSet Catalog => CatalogSeedSet.For(options.Value.Catalog);
 
     public async Task SeedAsync(CancellationToken cancellationToken = default)
     {
@@ -51,13 +54,13 @@ public sealed class CatalogSeeder(
 
     private async Task<Dictionary<string, Category>> SeedCategoriesAsync(CancellationToken cancellationToken)
     {
-        var parents = CatalogSeedData.Categories
+        var parents = Catalog.Categories
             .Where(c => c.ParentSlug is null)
             .ToDictionary(c => c.Slug, c => new Category(c.Name, c.Slug, null));
         db.Categories.AddRange(parents.Values);
         await db.SaveChangesAsync(cancellationToken);
 
-        var children = CatalogSeedData.Categories
+        var children = Catalog.Categories
             .Where(c => c.ParentSlug is not null)
             .ToDictionary(c => c.Slug, c => new Category(c.Name, c.Slug, parents[c.ParentSlug!].Id));
         db.Categories.AddRange(children.Values);
@@ -76,10 +79,19 @@ public sealed class CatalogSeeder(
         var createdAt = seedTime.AddDays(-ProductAgeInDays);
         var products = new Dictionary<string, Product>();
 
-        foreach (var seed in CatalogSeedData.Products)
+        foreach (var seed in Catalog.Products)
         {
             var category = categories[seed.CategorySlug];
-            var product = new Product(category.Id, seed.Name, seed.Slug, seed.Description, seed.Price, true, seed.IsFeatured, createdAt);
+            var product = new Product(
+                category.Id,
+                seed.Name,
+                seed.Slug,
+                seed.Description,
+                seed.Price,
+                true,
+                seed.IsFeatured,
+                createdAt,
+                seed.CompareAtPrice);
             AddVariants(product, seed, SkuCodeOf(seed.CategorySlug), colors, sizes);
             AddImages(product, seed, colors);
             products[seed.Slug] = product;
@@ -90,7 +102,7 @@ public sealed class CatalogSeeder(
         return products;
     }
 
-    private static void AddVariants(
+    private void AddVariants(
         Product product,
         ProductSeed seed,
         string categoryCode,
@@ -102,7 +114,7 @@ public sealed class CatalogSeeder(
             var color = colors[seed.Colors[colorIndex]];
             foreach (var size in seed.Sizes.Select(name => sizes[name]))
             {
-                var sku = $"{categoryCode}-{seed.Number:D3}-{CatalogSeedData.ColorCodes[color.Name]}-{size.Name}";
+                var sku = $"{categoryCode}-{seed.Number:D3}-{Catalog.ColorCodes[color.Name]}-{size.Name}";
                 var stock = SpecialStockOf(seed.Slug, color.Name, size.Name)
                     ?? CalculateStock(seed.Number, colorIndex, size.DisplayOrder);
                 product.Variants.Add(new ProductVariant(product.Id, color.Id, size.Id, sku, stock));
@@ -114,10 +126,20 @@ public sealed class CatalogSeeder(
     {
         foreach (var colorName in seed.Colors)
         {
-            var fileName = $"{seed.Slug}-{colorName.ToLowerInvariant()}.jpg";
-            WarnIfImageFileMissing(fileName);
-            product.Images.Add(new ProductImage(product.Id, colors[colorName].Id, ImageUrlPrefix + fileName, 1, true));
+            for (var order = 1; order <= seed.ImageCount; order++)
+            {
+                var fileName = ImageFileName(seed, colorName, order);
+                WarnIfImageFileMissing(fileName);
+                product.Images.Add(new ProductImage(product.Id, colors[colorName].Id, ImageUrlPrefix + fileName, order, order == 1));
+            }
         }
+    }
+
+    /// <summary><c>{slug}-{color}.jpg</c> for a single image, otherwise <c>{slug}-{color}-{order}.jpg</c>.</summary>
+    private static string ImageFileName(ProductSeed seed, string colorName, int order)
+    {
+        var stem = $"{seed.Slug}-{colorName.ToLowerInvariant()}";
+        return seed.ImageCount == 1 ? $"{stem}.jpg" : $"{stem}-{order}.jpg";
     }
 
     private void WarnIfImageFileMissing(string fileName)
@@ -139,7 +161,7 @@ public sealed class CatalogSeeder(
         DateTime seedTime,
         CancellationToken cancellationToken)
     {
-        foreach (var seed in DemoOrderSeedData.Orders)
+        foreach (var seed in Catalog.Orders)
         {
             var items = seed.Items
                 .Select(item => CreateOrderItem(products[item.ProductSlug], item, colors, sizes))
@@ -177,11 +199,11 @@ public sealed class CatalogSeeder(
         return new OrderItem(variant.Id, product.Name, seed.Color, seed.Size, product.Price, seed.Quantity);
     }
 
-    private static int? SpecialStockOf(string productSlug, string color, string size) =>
-        CatalogSeedData.SpecialStock
+    private int? SpecialStockOf(string productSlug, string color, string size) =>
+        Catalog.SpecialStock
             .FirstOrDefault(s => s.ProductSlug == productSlug && s.Color == color && s.Size == size)
             ?.Stock;
 
-    private static string SkuCodeOf(string categorySlug) =>
-        CatalogSeedData.Categories.Single(c => c.Slug == categorySlug).SkuCode!;
+    private string SkuCodeOf(string categorySlug) =>
+        Catalog.Categories.Single(c => c.Slug == categorySlug).SkuCode!;
 }

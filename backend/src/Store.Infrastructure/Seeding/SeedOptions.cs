@@ -14,4 +14,16 @@ public sealed class SeedOptions
 
     /// <summary>Folder that holds the seed images; a missing file only logs a warning.</summary>
     public string? ImagesPath { get; set; }
+
+    /// <summary>Which catalog an empty database is seeded with: the store's own (default) or the tests' demo catalog.</summary>
+    public SeedCatalog Catalog { get; set; } = SeedCatalog.FitLook;
+}
+
+public enum SeedCatalog
+{
+    /// <summary>The Fit Look products (Data/FitLookCatalogSeedData.cs).</summary>
+    FitLook,
+
+    /// <summary>The demo catalog and demo orders the automated tests expect (Data/DemoCatalogSeedData.cs).</summary>
+    Demo
 }

@@ -13,7 +13,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import type { AdminActionFailure } from '@/lib/admin/action-result'
 import { createProductAction, updateProductAction } from '@/lib/admin/products/actions'
-import { PRODUCT_FIELDS, type ProductFormValues, productSchema } from '@/lib/admin/products/schema'
+import { PRODUCT_FIELDS, type ProductFormValues, productSchema, toCompareAtPrice } from '@/lib/admin/products/schema'
 import { slugify } from '@/lib/admin/slugify'
 import type { Lookups } from '@/lib/api/admin/types'
 import { ChildCategoryOptions } from './child-category-options'
@@ -29,7 +29,7 @@ interface ProductFormProps {
   product?: { id: number; values: ProductFormValues }
 }
 
-const EMPTY: Partial<ProductFormValues> = { name: '', slug: '', description: '', isFeatured: false }
+const EMPTY: Partial<ProductFormValues> = { name: '', slug: '', description: '', compareAtPrice: null, isFeatured: false }
 
 function SlugHint({ editing, name, slug }: Readonly<{ editing: boolean; name: string; slug: string }>) {
   if (slug.trim() !== '') return null
@@ -128,6 +128,19 @@ export function ProductForm({ categories, product }: Readonly<ProductFormProps>)
         error={errors.price?.message}
         {...register('price', { valueAsNumber: true })}
       />
+      <div className="flex flex-col gap-1.5">
+        <FormField
+          id="product-compare-at-price"
+          label="Price before discount (EGP, optional)"
+          type="number"
+          inputMode="decimal"
+          step="0.01"
+          min="0.01"
+          error={errors.compareAtPrice?.message}
+          {...register('compareAtPrice', { setValueAs: toCompareAtPrice })}
+        />
+        <p className="text-sm text-muted-foreground">Shown crossed out next to the price. No discount when empty.</p>
+      </div>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="product-category">Category</Label>
         <NativeSelect

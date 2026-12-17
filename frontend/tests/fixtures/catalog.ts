@@ -117,6 +117,7 @@ function toSummary(product: SeedProduct) {
     name: product.name,
     slug: slugify(product.name),
     price: product.price,
+    compareAtPrice: null as number | null,
     categoryName: categoryOf(product.categorySlug).name,
     isFeatured: product.isFeatured,
     mainImageUrl: imageUrl(product, product.colors[0]),
@@ -136,6 +137,7 @@ function toDetails(product: SeedProduct) {
     slug: slugify(product.name),
     description: `${product.name} from the seed catalog.`,
     price: product.price,
+    compareAtPrice: null as number | null,
     category: { name: category.name, slug: category.slug, parentName: category.parentName },
     colors: product.colors.map((name, i) => ({
       id: colorIds[i],

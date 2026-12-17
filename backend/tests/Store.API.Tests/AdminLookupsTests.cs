@@ -24,7 +24,7 @@ public class AdminLookupsTests(StoreApiFactory factory) : IClassFixture<StoreApi
 
         lookups.Colors.Select(color => $"{color.Name} {color.Hex}").ShouldBe(
         [
-            "Beige #D8C8A8", "Black #000000", "Blue #2E6DB4", "Brown #6B4423",
+            "Beige #D8C8A8", "Black #000000", "Blue #2E6DB4", "Brown #6B4423", "Burgundy #800020",
             "Gray #8E8E8E", "Navy #1F2A44", "Red #C0392B", "White #FFFFFF"
         ]);
         lookups.Colors.ShouldAllBe(color => color.Id > 0);

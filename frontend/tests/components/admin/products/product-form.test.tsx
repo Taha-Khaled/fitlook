@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ProductForm, SAVED_MESSAGE, SLUG_KEPT_MESSAGE } from '@/components/admin/products/product-form'
 import { createProductAction, updateProductAction } from '@/lib/admin/products/actions'
+import { COMPARE_AT_PRICE_MESSAGE } from '@/lib/admin/products/schema'
 import { CATEGORY_TREE } from '../../../fixtures/admin'
 
 vi.mock('@/lib/admin/products/actions', () => ({ createProductAction: vi.fn(), updateProductAction: vi.fn() }))
@@ -17,6 +18,7 @@ const current = {
   slug: 'classic-cotton-t-shirt',
   description: 'Soft cotton tee.',
   price: 350,
+  compareAtPrice: null,
   categoryId: 4,
   isFeatured: true,
 }
@@ -90,9 +92,28 @@ describe('ProductForm — create', () => {
       slug: '',
       description: 'Warm.',
       price: 450.5,
+      compareAtPrice: null,
       categoryId: 4,
       isFeatured: true,
     })
+  })
+
+  it('sends the price before discount when one is given', async () => {
+    create.mockResolvedValue(undefined as never)
+    render(<ProductForm categories={CATEGORY_TREE} />)
+    await fillValid()
+    await userEvent.type(field('Price before discount (EGP, optional)'), '890')
+    await submit('Create product')
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ price: 450.5, compareAtPrice: 890 }))
+  })
+
+  it('rejects a price before discount that is not above the price', async () => {
+    render(<ProductForm categories={CATEGORY_TREE} />)
+    await fillValid()
+    await userEvent.type(field('Price before discount (EGP, optional)'), '450.5')
+    await submit('Create product')
+    expect(await screen.findByText(COMPARE_AT_PRICE_MESSAGE)).toBeInTheDocument()
+    expect(create).not.toHaveBeenCalled()
   })
 
   it.each([
