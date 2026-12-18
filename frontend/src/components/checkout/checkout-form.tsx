@@ -1,21 +1,36 @@
 'use client'
 
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useRouter } from 'next/navigation'
 import { type FormEvent, useRef, useState, useTransition } from 'react'
 import { useForm } from 'react-hook-form'
 import { applyActionFailure, FormError } from '@/components/auth/action-failure'
 import { FormField } from '@/components/auth/form-field'
 import { Button } from '@/components/ui/button'
+import { clearGuestCart } from '@/lib/cart/guest-cart-store'
+import type { GuestLine } from '@/lib/cart/guest-lines'
 import { type ChangedItem, placeOrderAction } from '@/lib/orders/actions'
+import { placeGuestOrderAction } from '@/lib/orders/guest-actions'
 import { CHECKOUT_FIELDS, type CheckoutInput, checkoutSchema } from '@/lib/validation/checkout-schema'
 import { ChangedItems } from './changed-items'
+
+/** Where a guest goes after ordering: the summary is in a cookie set by the action. */
+export const ORDER_PLACED_PATH = '/order-placed'
+
+interface CheckoutFormProps {
+  defaultName: string
+  /** Set for a visitor (guest checkout): the browser cart's lines to order. */
+  guestLines?: readonly GuestLine[]
+}
 
 /**
  * Shipping details, checked in the browser with the API's rules, then sent to the place-order
  * Server Action. Only the name is prefilled (the shipping phone may differ from the account's).
- * Whatever was typed stays on every failure (spec FR-027).
+ * Whatever was typed stays on every failure (spec FR-027). A visitor orders without an account:
+ * on success the browser cart is emptied and the confirmation shown.
  */
-export function CheckoutForm({ defaultName }: Readonly<{ defaultName: string }>) {
+export function CheckoutForm({ defaultName, guestLines }: Readonly<CheckoutFormProps>) {
+  const router = useRouter()
   const [formError, setFormError] = useState<string | null>(null)
   const [changedItems, setChangedItems] = useState<ChangedItem[] | null>(null)
   const [pending, startTransition] = useTransition()
@@ -38,9 +53,16 @@ export function CheckoutForm({ defaultName }: Readonly<{ defaultName: string }>)
     setChangedItems(null)
     startTransition(async () => {
       try {
-        // On success the action redirects to the confirmation and returns nothing here.
-        const result = await placeOrderAction(values)
+        // A customer's success redirects to the confirmation and returns nothing here.
+        const result = guestLines
+          ? await placeGuestOrderAction({ shipping: values, lines: guestLines })
+          : await placeOrderAction(values)
         if (!result) return
+        if (result.ok) {
+          clearGuestCart()
+          router.replace(ORDER_PLACED_PATH)
+          return
+        }
         if ('changedItems' in result) setChangedItems(result.changedItems)
         else setFormError(applyActionFailure(result, CHECKOUT_FIELDS, setError))
       } finally {

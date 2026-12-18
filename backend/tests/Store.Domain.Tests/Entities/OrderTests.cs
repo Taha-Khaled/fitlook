@@ -73,6 +73,16 @@ public class OrderTests
     }
 
     [Fact]
+    public void CreatePending_ForAGuest_HasNoUser()
+    {
+        var order = Order.CreatePending("ORD-1004", null, Shipping, [Item()], 50m, CreatedAt);
+
+        order.UserId.ShouldBeNull();
+        order.Status.ShouldBe(OrderStatus.Pending);
+        order.ShippingName.ShouldBe("Test Customer");
+    }
+
+    [Fact]
     public void CreatePending_ZeroFee_TotalEqualsSubtotal()
     {
         var order = Order.CreatePending("ORD-1002", 5, Shipping, [Item()], 0m, CreatedAt);

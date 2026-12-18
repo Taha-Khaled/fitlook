@@ -176,7 +176,7 @@ public class SeedingTests : IAsyncLifetime
             order.Total.ShouldBe(total);
             order.CreatedAt.ShouldBe(Seeders.SeedTime.UtcDateTime.AddDays(-daysAgo));
             order.UpdatedAt.ShouldBe(order.CreatedAt);
-            order.User.Email.ShouldBe("customer@store.local");
+            order.User!.Email.ShouldBe("customer@store.local");
             order.City.ShouldBe("Cairo");
         }
     }

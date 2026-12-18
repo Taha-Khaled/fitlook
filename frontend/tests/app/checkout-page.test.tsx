@@ -13,6 +13,10 @@ import { setServerCart } from '../msw/shopping'
 
 let jar: CookieJar
 vi.mock('next/headers', () => ({ cookies: async () => jar }))
+vi.mock('next/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/navigation')>()),
+  useRouter: () => ({ replace: vi.fn() }),
+}))
 
 const valueOf = (term: string) => screen.getByText(term, { selector: 'dt' }).nextSibling
 
@@ -21,8 +25,11 @@ beforeEach(() => {
 })
 
 describe('checkout page', () => {
-  it('sends a visitor to login and back to /checkout (AC 5)', async () => {
-    await expect(redirectTarget(CheckoutPage())).resolves.toBe('/login?returnUrl=%2Fcheckout')
+  it('lets a visitor check out as a guest, with no account or email', async () => {
+    render(await CheckoutPage())
+    expect(screen.getByRole('heading', { level: 1, name: 'Checkout' })).toBeInTheDocument()
+    expect(screen.getByText(/No account needed\./)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login?returnUrl=%2Fcheckout')
   })
 
   it('sends an admin to /admin', async () => {

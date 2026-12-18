@@ -9,7 +9,7 @@ public sealed record AdminOrderSummaryBody(
     string OrderNumber,
     string Status,
     string CustomerName,
-    string CustomerEmail,
+    string? CustomerEmail,
     int ItemCount,
     decimal Total,
     DateTime CreatedAt);
@@ -33,7 +33,7 @@ public sealed record AdminOrderBody(
     string Status,
     DateTime CreatedAt,
     DateTime UpdatedAt,
-    AdminOrderCustomerBody Customer,
+    AdminOrderCustomerBody? Customer,
     string ShippingName,
     string ShippingPhone,
     string City,

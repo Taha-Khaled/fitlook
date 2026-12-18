@@ -21,7 +21,8 @@ public class Order
 
     public int Id { get; private set; }
     public string OrderNumber { get; private set; } = null!;
-    public int UserId { get; private set; }
+    /// <summary>The customer's account, or null for a guest order (placed without logging in).</summary>
+    public int? UserId { get; private set; }
     public OrderStatus Status { get; private set; }
     public decimal Subtotal { get; private set; }
     public decimal ShippingFee { get; private set; }
@@ -37,16 +38,17 @@ public class Order
     /// <summary>Concurrency token: a status change made elsewhere makes a stale update fail (research R6).</summary>
     public byte[] RowVersion { get; private set; } = [];
 
-    public User User { get; private set; } = null!;
+    public User? User { get; private set; }
     public IReadOnlyCollection<OrderItem> Items => _items;
 
     /// <summary>
-    /// The only way to create a new customer order: status Pending, subtotal and total computed
-    /// from the item snapshots and the shipping fee, created = updated (data-model.md "Changed: Order").
+    /// The only way to create a new order: status Pending, subtotal and total computed from the item
+    /// snapshots and the shipping fee, created = updated (data-model.md "Changed: Order").
+    /// <paramref name="userId"/> is null for a guest order.
     /// </summary>
     public static Order CreatePending(
         string orderNumber,
-        int userId,
+        int? userId,
         ShippingDetails shipping,
         IReadOnlyCollection<OrderItem> items,
         decimal shippingFee,
@@ -123,7 +125,7 @@ public class Order
     /// </summary>
     public static Order CreateHistorical(
         string orderNumber,
-        int userId,
+        int? userId,
         OrderStatus status,
         decimal subtotal,
         decimal shippingFee,

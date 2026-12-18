@@ -170,6 +170,42 @@ export const shoppingHandlers = [
     return HttpResponse.json({ cart: cartOf(state.cart), adjustments })
   }),
 
+  http.get(api('/api/guest-orders/shipping'), () => {
+    count('GET /api/guest-orders/shipping')
+    return HttpResponse.json({ fee: 50 })
+  }),
+
+  http.post(api('/api/guest-orders'), async ({ request }) => {
+    count('POST /api/guest-orders')
+    const body = (await request.json()) as Record<string, unknown> & { items?: { variantId: number; quantity: number }[] }
+    const items = (body.items ?? []).map(({ variantId, quantity }) => ({
+      productVariantId: variantId,
+      productName: 'Guest Item',
+      colorName: 'Black',
+      sizeName: 'M',
+      unitPrice: 300,
+      quantity,
+      lineTotal: 300 * quantity,
+    }))
+    const subtotal = items.reduce((sum, item) => sum + item.lineTotal, 0)
+    const id = 1000 + state.orders.length + 1
+    const order = orderDetails({
+      id,
+      orderNumber: `ORD-${id}`,
+      shippingName: String(body.shippingName),
+      shippingPhone: String(body.shippingPhone),
+      city: String(body.city),
+      addressLine: String(body.addressLine),
+      notes: typeof body.notes === 'string' ? body.notes : null,
+      items,
+      subtotal,
+      shippingFee: 50,
+      total: subtotal + 50,
+    })
+    state.orders.push(order)
+    return HttpResponse.json(order, { status: 201 })
+  }),
+
   http.post(api('/api/orders'), async ({ request }) => {
     count('POST /api/orders')
     if (!hasBearer(request)) return unauthorized()

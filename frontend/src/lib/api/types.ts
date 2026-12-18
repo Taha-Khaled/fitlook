@@ -206,6 +206,11 @@ export interface PlaceOrderInput {
   notes?: string
 }
 
+/** A guest order: shipping details (no email) and the browser cart's lines. */
+export interface GuestOrderInput extends PlaceOrderInput {
+  items: { variantId: number; quantity: number }[]
+}
+
 /** `details` of 409 `insufficientStock`. */
 export interface InsufficientStockDetails {
   variantId: number
@@ -214,7 +219,8 @@ export interface InsufficientStockDetails {
 
 /** `details` of 409 `cartChanged`. */
 export interface CartChangedDetails {
-  items: { itemId: number; variantId: number; status: CartLineStatus; maxQuantity: number }[]
+  /** `itemId` is null for a guest order (its lines are not stored). */
+  items: { itemId: number | null; variantId: number; status: CartLineStatus; maxQuantity: number }[]
 }
 
 export interface ApiErrorBody {

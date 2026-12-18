@@ -127,6 +127,7 @@ public class CheckoutRaceTests : IAsyncLifetime
             context,
             new OrderNumberGenerator(context),
             new PlaceOrderRequestValidator(),
+            new GuestOrderRequestValidator(),
             Options.Create(new ShopOptions()),
             _time,
             NullLogger<CheckoutService>.Instance);

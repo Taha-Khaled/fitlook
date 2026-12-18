@@ -1,7 +1,7 @@
 import 'server-only'
 import { apiFetch } from './client'
 import { isApiError } from './errors'
-import type { OrderDetails, OrderSummary, PagedResult, PlaceOrderInput } from './types'
+import type { GuestOrderInput, OrderDetails, OrderSummary, PagedResult, PlaceOrderInput } from './types'
 
 // The customer's own orders (specs/003-backend-shopping/contracts/api.md "Orders"). Every call
 // needs a Customer session; errors are thrown as `ApiError`.
@@ -12,6 +12,16 @@ export const ORDERS_PAGE_SIZE = 10
 /** Checkout: creates the order from the server cart. */
 export function placeOrder(input: PlaceOrderInput): Promise<OrderDetails> {
   return apiFetch<OrderDetails>('/api/orders', { method: 'POST', body: input, auth: true })
+}
+
+/** Guest checkout: no session; the items come from the visitor's browser cart. */
+export function placeGuestOrder(input: GuestOrderInput): Promise<OrderDetails> {
+  return apiFetch<OrderDetails>('/api/guest-orders', { method: 'POST', body: input })
+}
+
+/** The shipping fee added to every order (public). */
+export async function getShippingFee(): Promise<number> {
+  return (await apiFetch<{ fee: number }>('/api/guest-orders/shipping')).fee
 }
 
 export function getOrders(page: number): Promise<PagedResult<OrderSummary>> {

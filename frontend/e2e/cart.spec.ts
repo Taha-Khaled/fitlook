@@ -15,7 +15,7 @@ test('a visitor adds Basic Ribbed Top White/S ×2: header 2, cart subtotal 600, 
   const summary = page.getByRole('region', { name: 'Order summary' })
   await expect(summary.getByText('Subtotal').locator('xpath=following-sibling::dd[1]')).toHaveText(/EGP.600\.00/)
   await expect(summary.getByText('Shipping is added at checkout.')).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Log in to check out' })).toHaveAttribute('href', '/login?returnUrl=%2Fcheckout')
+  await expect(page.getByRole('link', { name: 'Check out' })).toHaveAttribute('href', '/checkout')
 })
 
 test('the guest cart survives a reload and shows the same count in a second tab (AC 2)', async ({ page, context }) => {

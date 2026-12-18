@@ -110,7 +110,8 @@ export interface AdminOrderSummary {
   orderNumber: string
   status: OrderStatus
   customerName: string
-  customerEmail: string
+  /** Null for a guest order (customerName is then the shipping name). */
+  customerEmail: string | null
   itemCount: number
   total: number
   createdAt: string
@@ -122,7 +123,8 @@ export interface AdminOrderDetails {
   status: OrderStatus
   createdAt: string
   updatedAt: string
-  customer: { id: number; fullName: string; email: string; phone: string }
+  /** Null for a guest order: placed without an account. */
+  customer: { id: number; fullName: string; email: string; phone: string } | null
   shippingName: string
   shippingPhone: string
   city: string

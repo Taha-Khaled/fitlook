@@ -37,13 +37,33 @@ async function orderCount(credentials: Credentials): Promise<number> {
   return totalCount
 }
 
-test('a visitor opening /checkout logs in and lands on /checkout with the merged cart (AC 5)', async ({ page }) => {
+test('a visitor orders without an account or email: confirmation, then an empty cart', async ({ page }) => {
+  await addToCart(page, 'basic-ribbed-top', 'White', 'S', 2)
+
+  await page.goto('/checkout')
+  await expect(page).toHaveURL('/checkout')
+  await expect(page.getByText('Basic Ribbed Top')).toBeVisible()
+  await expect(summaryValue(page, 'Total')).toHaveText(/EGP.650\.00/)
+  await page.getByLabel('Full name').fill('Guest Buyer')
+  await page.getByLabel('Phone').fill('01012345678')
+  await page.getByLabel('City').fill('Cairo')
+  await page.getByLabel('Address').fill('12 Tahrir Street')
+  await page.getByRole('button', { name: 'Place order' }).click()
+
+  await expect(page).toHaveURL('/order-placed')
+  await expect(page.getByRole('heading', { name: /^Thank you! Your order ORD-\d+ has been placed\.$/ })).toBeVisible()
+  await expect(page.getByText(/EGP.650\.00 in cash/)).toBeVisible()
+  await expect(cartLink(page)).toHaveAccessibleName('Cart, 0 items')
+})
+
+test('a visitor opening /checkout can log in and lands on /checkout with the merged cart (AC 5)', async ({ page }) => {
   const credentials = await registerNewCustomer(page)
   await page.getByRole('navigation', { name: 'Account' }).getByRole('button', { name: 'Log out' }).click()
   await expect(page.getByRole('navigation', { name: 'Account' }).getByRole('link', { name: 'Log in' })).toBeVisible()
   await addToCart(page, 'basic-ribbed-top', 'White', 'S')
 
   await page.goto('/checkout')
+  await page.getByRole('main').getByRole('link', { name: 'Log in' }).click()
   await expect(page).toHaveURL('/login?returnUrl=%2Fcheckout')
   await submitCredentials(page, credentials)
 

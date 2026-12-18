@@ -36,13 +36,10 @@ describe('GuestCartView', () => {
     expect(within(summary()).getByText('Shipping is added at checkout.')).toBeInTheDocument()
   })
 
-  it('sends a visitor to log in before checkout, coming back to /checkout (FR-016)', async () => {
+  it('lets a visitor check out without logging in', async () => {
     addToGuestCart(TOP, 5)
     render(<GuestCartView />)
-    expect(await screen.findByRole('link', { name: 'Log in to check out' })).toHaveAttribute(
-      'href',
-      '/login?returnUrl=%2Fcheckout',
-    )
+    expect(await screen.findByRole('link', { name: 'Check out' })).toHaveAttribute('href', '/checkout')
   })
 
   it('saves a quantity change in the browser and shows the new total', async () => {

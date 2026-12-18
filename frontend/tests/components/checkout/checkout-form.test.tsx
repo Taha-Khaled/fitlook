@@ -2,11 +2,17 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CheckoutForm } from '@/components/checkout/checkout-form'
+import { addToGuestCart, clearGuestCart, readGuestCart } from '@/lib/cart/guest-cart-store'
 import { placeOrderAction } from '@/lib/orders/actions'
+import { placeGuestOrderAction } from '@/lib/orders/guest-actions'
 
+const replace = vi.fn()
+vi.mock('next/navigation', () => ({ useRouter: () => ({ replace }) }))
 vi.mock('@/lib/orders/actions', () => ({ placeOrderAction: vi.fn() }))
+vi.mock('@/lib/orders/guest-actions', () => ({ placeGuestOrderAction: vi.fn() }))
 
 const action = vi.mocked(placeOrderAction)
+const guestAction = vi.mocked(placeGuestOrderAction)
 const field = (label: string) => screen.getByLabelText(label)
 const placeOrder = () => screen.getByRole('button', { name: /Place order|Placing your order/ })
 
@@ -16,7 +22,44 @@ async function fillValid() {
   await userEvent.type(field('Address'), '12 Tahrir Street')
 }
 
-beforeEach(() => action.mockReset())
+beforeEach(() => {
+  action.mockReset()
+  guestAction.mockReset()
+  replace.mockReset()
+  localStorage.clear()
+  clearGuestCart()
+})
+
+describe('CheckoutForm for a guest', () => {
+  const LINE = { variantId: 902, slug: 'basic-ribbed-top', quantity: 2 }
+
+  it('sends the details and the browser cart, then empties it and shows the confirmation', async () => {
+    addToGuestCart(LINE, 5)
+    guestAction.mockResolvedValue({ ok: true })
+    render(<CheckoutForm defaultName="" guestLines={[LINE]} />)
+    await userEvent.type(field('Full name'), 'Guest Buyer')
+    await fillValid()
+    await userEvent.click(placeOrder())
+    expect(guestAction).toHaveBeenCalledWith({
+      shipping: { shippingName: 'Guest Buyer', shippingPhone: '+201000000002', city: 'Cairo', addressLine: '12 Tahrir Street', notes: '' },
+      lines: [LINE],
+    })
+    expect(action).not.toHaveBeenCalled()
+    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith('/order-placed'))
+    expect(readGuestCart()).toEqual([])
+  })
+
+  it('keeps the cart and shows the problem when the order fails', async () => {
+    addToGuestCart(LINE, 5)
+    guestAction.mockResolvedValue({ ok: false, formError: 'Please try again.' })
+    render(<CheckoutForm defaultName="Guest Buyer" guestLines={[LINE]} />)
+    await fillValid()
+    await userEvent.click(placeOrder())
+    expect(await screen.findByText('Please try again.')).toBeInTheDocument()
+    expect(replace).not.toHaveBeenCalled()
+    expect(readGuestCart()).toEqual([LINE])
+  })
+})
 
 describe('CheckoutForm', () => {
   it('prefills only the full name and says payment is cash on delivery', () => {

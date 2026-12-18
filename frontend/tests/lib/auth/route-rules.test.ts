@@ -24,9 +24,8 @@ describe('decideRoute (research R6 table)', () => {
   })
 
   describe('/checkout (006)', () => {
-    it('sends a visitor to login and back to /checkout, keeping the query', () => {
-      expect(decideRoute('/checkout', '', null)).toEqual(redirect('/login?returnUrl=%2Fcheckout'))
-      expect(decideRoute('/checkout', '?step=1', null)).toEqual(redirect('/login?returnUrl=%2Fcheckout%3Fstep%3D1'))
+    it('lets a visitor in (guest checkout, no account)', () => {
+      expect(decideRoute('/checkout', '', null)).toEqual(next)
     })
 
     it('lets a customer in', () => {

@@ -19,7 +19,9 @@ public static class AdminOrderMapping
             order.Status,
             order.CreatedAt,
             order.UpdatedAt,
-            new AdminOrderCustomerResponse(order.User.Id, order.User.FullName, order.User.Email, order.User.Phone),
+            order.User == null
+                ? null
+                : new AdminOrderCustomerResponse(order.User.Id, order.User.FullName, order.User.Email, order.User.Phone),
             order.ShippingName,
             order.ShippingPhone,
             order.City,

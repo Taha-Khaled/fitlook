@@ -61,9 +61,15 @@ export function AdminOrderDetails({ order }: Readonly<{ order: Order }>) {
             <h2 id="order-customer" className="text-lg font-semibold">
               Customer
             </h2>
-            <p>{order.customer.fullName}</p>
-            <p>{order.customer.email}</p>
-            <p>{order.customer.phone}</p>
+            {order.customer ? (
+              <>
+                <p>{order.customer.fullName}</p>
+                <p>{order.customer.email}</p>
+                <p>{order.customer.phone}</p>
+              </>
+            ) : (
+              <p>Guest (no account): see the shipping details.</p>
+            )}
           </section>
           <section aria-labelledby="order-shipping" className="flex flex-col gap-1 text-sm">
             <h2 id="order-shipping" className="text-lg font-semibold">

@@ -23,11 +23,14 @@ function toLogin(pathname: string, search: string): RouteDecision {
 
 /** `search` is the raw query string including `?` (or empty); `role` is null for a visitor. */
 export function decideRoute(pathname: string, search: string, role: UserRole | null): RouteDecision {
-  // Customer-only pages: /account (and its orders) and /checkout (006 research R7).
-  if (isUnder(pathname, '/account') || isUnder(pathname, '/checkout')) {
+  // Customer-only pages: /account (and its orders).
+  if (isUnder(pathname, '/account')) {
     if (role === null) return toLogin(pathname, search)
     return role === 'Admin' ? TO_ADMIN : NEXT
   }
+
+  // Checkout is for visitors (guest checkout, no account) and customers; admins have no cart.
+  if (isUnder(pathname, '/checkout')) return role === 'Admin' ? TO_ADMIN : NEXT
 
   // The cart is for visitors and customers; admins have none (006 FR-003).
   if (isUnder(pathname, '/cart')) return role === 'Admin' ? TO_ADMIN : NEXT

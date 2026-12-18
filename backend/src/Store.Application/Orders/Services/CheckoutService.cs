@@ -23,6 +23,7 @@ public sealed class CheckoutService(
     IAppDbContext db,
     IOrderNumberGenerator orderNumbers,
     IValidator<PlaceOrderRequest> validator,
+    IValidator<GuestOrderRequest> guestValidator,
     IOptions<ShopOptions> shopOptions,
     TimeProvider timeProvider,
     ILogger<CheckoutService> logger)
@@ -45,6 +46,81 @@ public sealed class CheckoutService(
         return OrderMapping.ToDetails(order);
     }
 
+    /// <summary>
+    /// A guest order (no account): the items come from the visitor's browser cart and are checked
+    /// against the current catalog and stock exactly like a customer's cart; the order has no user.
+    /// </summary>
+    public async Task<OrderDetailsResponse> GuestCheckoutAsync(
+        GuestOrderRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var normalized = Normalize(request);
+        await guestValidator.ValidateOrThrowAsync(normalized, cancellationToken);
+        var shipping = new ShippingDetails(
+            normalized.ShippingName,
+            normalized.ShippingPhone,
+            normalized.City,
+            normalized.AddressLine,
+            normalized.Notes);
+
+        var attempt = 0;
+        var order = await ConcurrencyRetry.RunAsync(
+            db,
+            token => PlaceGuestOnceAsync(shipping, normalized.Items!, ++attempt, token),
+            () => CheckoutConflict(null),
+            cancellationToken);
+
+        return OrderMapping.ToDetails(order);
+    }
+
+    /// <summary>One guest attempt; runs inside the transaction opened by <see cref="ConcurrencyRetry"/>.</summary>
+    private async Task<Order> PlaceGuestOnceAsync(
+        ShippingDetails shipping,
+        IReadOnlyList<GuestOrderItemRequest> lines,
+        int attempt,
+        CancellationToken cancellationToken)
+    {
+        var ids = lines.Select(line => line.VariantId).ToList();
+        var variants = await db.ProductVariants
+            .Include(variant => variant.Product)
+            .Include(variant => variant.Color)
+            .Include(variant => variant.Size)
+            .Where(variant => ids.Contains(variant.Id))
+            .ToDictionaryAsync(variant => variant.Id, cancellationToken);
+
+        var changed = lines
+            .Select(line => (Line: line, Variant: variants.GetValueOrDefault(line.VariantId)))
+            .Select(entry => (entry.Line, entry.Variant, Status: StatusOf(entry.Variant, entry.Line.Quantity)))
+            .Where(entry => entry.Status != CartItemStatus.Available)
+            .ToList();
+        if (changed.Count > 0)
+        {
+            logger.LogInformation("Guest checkout refused: {ChangedCount} cart lines changed", changed.Count);
+            throw CartChanged(changed.Select(entry =>
+                new ChangedLine(null, entry.Line.VariantId, entry.Status, entry.Variant?.Stock ?? 0)));
+        }
+
+        var items = lines.Select(line => Purchase(null, variants[line.VariantId], line.Quantity)).ToList();
+        var orderNumber = await orderNumbers.NextAsync(cancellationToken);
+        var order = Order.CreatePending(
+            orderNumber,
+            userId: null,
+            shipping,
+            items,
+            shopOptions.Value.ShippingFee,
+            timeProvider.GetUtcNow().UtcDateTime);
+
+        db.Orders.Add(order);
+        await db.SaveChangesAsync(cancellationToken);
+
+        logger.LogInformation(
+            "Guest order {OrderNumber} placed ({LineCount} lines, attempt {Attempt})",
+            order.OrderNumber,
+            items.Count,
+            attempt);
+        return order;
+    }
+
     /// <summary>One attempt; runs inside the transaction opened by <see cref="ConcurrencyRetry"/>.</summary>
     private async Task<Order> PlaceOnceAsync(
         int userId,
@@ -59,7 +135,7 @@ public sealed class CheckoutService(
         }
 
         EnsureAllAvailable(userId, lines);
-        var items = lines.Select(Purchase).ToList();
+        var items = lines.Select(line => Purchase(line.Id, line.ProductVariant, line.Quantity)).ToList();
 
         var orderNumber = await orderNumbers.NextAsync(cancellationToken);
         var order = Order.CreatePending(
@@ -98,7 +174,7 @@ public sealed class CheckoutService(
     private void EnsureAllAvailable(int userId, List<CartItem> lines)
     {
         var changed = lines
-            .Select(line => (Line: line, Status: StatusOf(line)))
+            .Select(line => (Line: line, Status: StatusOf(line.ProductVariant, line.Quantity)))
             .Where(entry => entry.Status != CartItemStatus.Available)
             .ToList();
 
@@ -108,21 +184,24 @@ public sealed class CheckoutService(
         }
 
         logger.LogInformation("Checkout of user {UserId} refused: {ChangedCount} cart lines changed", userId, changed.Count);
-        throw CartChanged(changed);
+        throw CartChanged(changed.Select(entry =>
+            new ChangedLine(entry.Line.Id, entry.Line.ProductVariantId, entry.Status, entry.Line.ProductVariant.Stock)));
     }
 
-    /// <summary>Deducts the line's stock and snapshots the current catalog data for the order.</summary>
-    private static OrderItem Purchase(CartItem line)
+    /// <summary>
+    /// Deducts the stock and snapshots the current catalog data for the order. <paramref name="itemId"/>
+    /// is the cart line's id (null for a guest line), for the error.
+    /// </summary>
+    private static OrderItem Purchase(int? itemId, ProductVariant variant, int quantity)
     {
-        var variant = line.ProductVariant;
         try
         {
-            variant.Deduct(line.Quantity);
+            variant.Deduct(quantity);
         }
         catch (DomainException)
         {
             // Backstop (research R1): the stock check above normally reports this first.
-            throw CartChanged([(line, CartItemStatus.QuantityReduced)]);
+            throw CartChanged([new ChangedLine(itemId, variant.Id, CartItemStatus.QuantityReduced, variant.Stock)]);
         }
 
         return new OrderItem(
@@ -131,14 +210,13 @@ public sealed class CheckoutService(
             variant.Color.Name,
             variant.Size.Name,
             variant.Product.Price,
-            line.Quantity);
+            quantity);
     }
 
-    /// <summary>Same rules as the cart's SQL status (research R7), on loaded data.</summary>
-    private static CartItemStatus StatusOf(CartItem line)
+    /// <summary>Same rules as the cart's SQL status (research R7), on loaded data; a missing variant is unavailable.</summary>
+    private static CartItemStatus StatusOf(ProductVariant? variant, int quantity)
     {
-        var variant = line.ProductVariant;
-        if (!variant.Product.IsActive)
+        if (variant is null || !variant.Product.IsActive)
         {
             return CartItemStatus.Unavailable;
         }
@@ -148,32 +226,45 @@ public sealed class CheckoutService(
             return CartItemStatus.OutOfStock;
         }
 
-        return variant.Stock < line.Quantity ? CartItemStatus.QuantityReduced : CartItemStatus.Available;
+        return variant.Stock < quantity ? CartItemStatus.QuantityReduced : CartItemStatus.Available;
     }
 
-    private static ConflictException CartChanged(IEnumerable<(CartItem Line, CartItemStatus Status)> changed) =>
+    /// <summary>A line that cannot be bought as it stands. <see cref="ItemId"/> is null for a guest line.</summary>
+    private sealed record ChangedLine(int? ItemId, int VariantId, CartItemStatus Status, int Stock);
+
+    private static ConflictException CartChanged(IEnumerable<ChangedLine> changed) =>
         new(
             ErrorCodes.CartChanged,
             "Some items in your cart changed. Review your cart and try again.",
             new
             {
-                items = changed.Select(entry => new
+                items = changed.Select(line => new
                 {
-                    itemId = entry.Line.Id,
-                    variantId = entry.Line.ProductVariantId,
-                    status = entry.Status,
-                    maxQuantity = Math.Min(entry.Line.ProductVariant.Stock, StoreLimits.MaxQuantityPerVariant)
+                    itemId = line.ItemId,
+                    variantId = line.VariantId,
+                    status = line.Status,
+                    maxQuantity = Math.Min(line.Stock, StoreLimits.MaxQuantityPerVariant)
                 }).ToList()
             });
 
-    private ConflictException CheckoutConflict(int userId)
+    /// <summary><paramref name="userId"/> is null for a guest checkout.</summary>
+    private ConflictException CheckoutConflict(int? userId)
     {
         logger.LogWarning(
             "Checkout of user {UserId} gave up after {Attempts} conflicting attempts",
-            userId,
+            userId?.ToString() ?? "guest",
             ConcurrencyRetry.MaxAttempts);
         return new ConflictException(ErrorCodes.CheckoutConflict, "Your order could not be placed right now. Please try again.");
     }
+
+    private static GuestOrderRequest Normalize(GuestOrderRequest request) =>
+        new(
+            request.ShippingName?.Trim() ?? string.Empty,
+            request.ShippingPhone?.Trim() ?? string.Empty,
+            request.City?.Trim() ?? string.Empty,
+            request.AddressLine?.Trim() ?? string.Empty,
+            string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim(),
+            request.Items);
 
     private static PlaceOrderRequest Normalize(PlaceOrderRequest request) =>
         new(

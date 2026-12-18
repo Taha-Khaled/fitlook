@@ -6,6 +6,7 @@ namespace Store.Application.Orders.Responses;
 /// <summary>
 /// One order as the admin sees it (contracts/api.md "AdminOrderDetails"): the customer's account
 /// details plus the stored order, and the statuses it may move to next, as names.
+/// <see cref="Customer"/> is null for a guest order: the shipping details are all there is.
 /// </summary>
 public sealed record AdminOrderDetailsResponse(
     int Id,
@@ -13,7 +14,7 @@ public sealed record AdminOrderDetailsResponse(
     [property: JsonConverter(typeof(JsonStringEnumConverter<OrderStatus>))] OrderStatus Status,
     DateTime CreatedAt,
     DateTime UpdatedAt,
-    AdminOrderCustomerResponse Customer,
+    AdminOrderCustomerResponse? Customer,
     string ShippingName,
     string ShippingPhone,
     string City,

@@ -12,8 +12,8 @@ import { CartSummary } from './cart-summary'
 import { ClearCartButton } from './clear-cart-button'
 import { EmptyCart } from './empty-cart'
 
-/** After login the visitor comes back to checkout with their cart merged (spec FR-016). */
-export const GUEST_CHECKOUT_HREF = '/login?returnUrl=%2Fcheckout'
+/** Visitors check out as guests: no account or email needed. */
+export const GUEST_CHECKOUT_HREF = '/checkout'
 
 type Resolved = { lines: readonly GuestLine[]; cart: CartView | null }
 
@@ -79,7 +79,7 @@ export function GuestCartView() {
       </div>
       <CartSummary cart={resolved.cart}>
         <Button asChild size="lg" className="h-11">
-          <Link href={GUEST_CHECKOUT_HREF}>Log in to check out</Link>
+          <Link href={GUEST_CHECKOUT_HREF}>Check out</Link>
         </Button>
       </CartSummary>
     </div>
