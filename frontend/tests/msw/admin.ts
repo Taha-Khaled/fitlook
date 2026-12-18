@@ -463,7 +463,7 @@ function listOrders(url: URL) {
     .filter(
       (o) =>
         (!p.get('status') || o.status === p.get('status')) &&
-        (!search || o.orderNumber.toLowerCase().includes(search) || o.customer.email.toLowerCase().includes(search)) &&
+        (!search || o.orderNumber.toLowerCase().includes(search) || (o.customer?.email.toLowerCase().includes(search) ?? false)) &&
         (!from || o.createdAt >= from) &&
         (!to || o.createdAt < to),
     )
@@ -472,8 +472,8 @@ function listOrders(url: URL) {
       id: o.id,
       orderNumber: o.orderNumber,
       status: o.status,
-      customerName: o.customer.fullName,
-      customerEmail: o.customer.email,
+      customerName: o.customer?.fullName ?? o.shippingName,
+      customerEmail: o.customer?.email ?? null,
       itemCount: o.items.length,
       total: o.total,
       createdAt: o.createdAt,
