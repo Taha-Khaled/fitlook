@@ -63,9 +63,24 @@ describe('product page', () => {
 
 describe('product page metadata', () => {
   it('uses the product name as title and its description', async () => {
-    await expect(generateMetadata(params('running-shoes'))).resolves.toEqual({
+    await expect(generateMetadata(params('running-shoes'))).resolves.toMatchObject({
       title: 'Running Shoes',
       description: 'Running Shoes from the seed catalog.',
+    })
+  })
+
+  it('gives links a preview with the product, its main image and price', async () => {
+    const metadata = await generateMetadata(params('running-shoes'))
+    expect(metadata.openGraph).toMatchObject({
+      siteName: 'Fit Look',
+      title: 'Running Shoes',
+      description: 'Running Shoes from the seed catalog.',
+      url: '/products/running-shoes',
+      images: [{ url: expect.stringMatching(/^http:\/\/api\.test\/images\/products\/running-shoes/), alt: 'Running Shoes' }],
+    })
+    expect(metadata.other).toEqual({
+      'product:price:amount': expect.stringMatching(/^\d+\.\d{2}$/),
+      'product:price:currency': 'EGP',
     })
   })
 

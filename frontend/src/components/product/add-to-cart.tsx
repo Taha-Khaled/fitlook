@@ -3,8 +3,9 @@
 import { ShoppingBag } from 'lucide-react'
 import { useState, useTransition } from 'react'
 import { Button } from '@/components/ui/button'
+import { META_CURRENCY, trackMetaEvent } from '@/lib/analytics/meta-pixel'
 import { addToCartAction } from '@/lib/cart/actions'
-import { addToGuestCart } from '@/lib/cart/guest-cart-store'
+import { addToGuestCart, readGuestCart } from '@/lib/cart/guest-cart-store'
 import type { AddResult } from '@/lib/cart/guest-lines'
 
 /**
@@ -18,6 +19,10 @@ const ADDED = 'Added to your cart.'
 interface AddToCartProps {
   mode: CartMode
   slug: string
+  /** For the Meta Pixel AddToCart event. */
+  productName: string
+  /** Unit price in EGP, for the Meta Pixel AddToCart event. */
+  price: number
   /** The chosen variant when a color and an in-stock size are selected; otherwise null. */
   variant: { id: number; maxQuantity: number } | null
   quantity: number
@@ -37,14 +42,25 @@ function guestMessage({ kind, limit }: AddResult): string {
 }
 
 /** Usable once a color and an in-stock size are chosen (spec FR-004, FR-005). */
-export function AddToCart({ mode, slug, variant, quantity }: Readonly<AddToCartProps>) {
+export function AddToCart({ mode, slug, productName, price, variant, quantity }: Readonly<AddToCartProps>) {
   const [message, setMessage] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
   if (mode === 'none') return null
 
+  const trackAdded = (added: number) =>
+    trackMetaEvent('AddToCart', {
+      content_ids: [slug],
+      content_type: 'product',
+      content_name: productName,
+      contents: [{ id: slug, quantity: added }],
+      value: price * added,
+      currency: META_CURRENCY,
+    })
+
   const addForCustomer = (variantId: number) => {
     startTransition(async () => {
       const result = await addToCartAction({ variantId, quantity, returnPath: `/products/${slug}` })
+      if (result.ok) trackAdded(quantity)
       setMessage(result.ok ? ADDED : result.message)
     })
   }
@@ -53,7 +69,13 @@ export function AddToCart({ mode, slug, variant, quantity }: Readonly<AddToCartP
     if (!variant) return
     setMessage(null)
     if (mode === 'customer') addForCustomer(variant.id)
-    else setMessage(guestMessage(addToGuestCart({ variantId: variant.id, slug, quantity }, variant.maxQuantity)))
+    else {
+      const before = readGuestCart().find((line) => line.variantId === variant.id)?.quantity ?? 0
+      const result = addToGuestCart({ variantId: variant.id, slug, quantity }, variant.maxQuantity)
+      // A capped add puts in fewer than asked: count only what was added.
+      if (result.kind === 'added' || result.kind === 'capped') trackAdded(result.quantity - before)
+      setMessage(guestMessage(result))
+    }
   }
 
   return (

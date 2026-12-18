@@ -144,6 +144,8 @@ export function ProductView({ product, children, cartMode = 'none' }: Readonly<P
           key={cartVariant?.id ?? 'none'}
           mode={cartMode}
           slug={product.slug}
+          productName={product.name}
+          price={product.price}
           variant={cartVariant}
           quantity={selection.quantity}
         />

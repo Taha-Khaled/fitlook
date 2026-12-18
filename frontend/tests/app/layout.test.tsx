@@ -1,7 +1,7 @@
 import { http } from 'msw'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import RootLayout, { metadata } from '@/app/layout'
+import RootLayout, { generateMetadata } from '@/app/layout'
 import { writeSession } from '@/lib/auth/cookies'
 import { adminUser, authResponse, customerUser } from '../fixtures/auth'
 import { cartItem, RIBBED_TOP_WHITE_S } from '../fixtures/cart'
@@ -17,6 +17,8 @@ vi.mock('@/lib/auth/actions', () => ({ logoutAction: vi.fn() }))
 
 beforeEach(() => {
   jar = createCookieJar()
+  delete process.env.SITE_URL
+  delete process.env.META_PIXEL_ID
 })
 
 async function renderLayout() {
@@ -97,6 +99,34 @@ describe('root layout', () => {
   })
 
   it('titles pages as "<page> | Fit Look"', () => {
-    expect(metadata.title).toEqual({ default: 'Fit Look', template: '%s | Fit Look' })
+    expect(generateMetadata().title).toEqual({ default: 'Fit Look', template: '%s | Fit Look' })
+  })
+
+  it('gives links a preview with the store name and share image', () => {
+    const metadata = generateMetadata()
+    expect(metadata.openGraph).toMatchObject({
+      siteName: 'Fit Look',
+      type: 'website',
+      images: [{ url: '/og-image.jpg', width: 1200, height: 630 }],
+    })
+    expect(metadata.twitter).toMatchObject({ card: 'summary_large_image' })
+    expect(metadata.metadataBase).toBeUndefined()
+  })
+
+  it('makes preview URLs absolute with SITE_URL', () => {
+    process.env.SITE_URL = 'https://fit-look.store/'
+    expect(generateMetadata().metadataBase).toEqual(new URL('https://fit-look.store'))
+  })
+
+  it('loads no Meta Pixel without META_PIXEL_ID', async () => {
+    const html = await renderLayout()
+    expect(html).not.toContain('fbevents.js')
+    expect(html).not.toContain('facebook.com/tr')
+  })
+
+  it('loads the Meta Pixel with META_PIXEL_ID', async () => {
+    process.env.META_PIXEL_ID = '123456789012345'
+    const html = await renderLayout()
+    expect(html).toContain('https://www.facebook.com/tr?id=123456789012345&amp;ev=PageView&amp;noscript=1')
   })
 })

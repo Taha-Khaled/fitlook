@@ -10,27 +10,31 @@ vi.mock('@/lib/cart/actions', () => ({ addToCartAction: vi.fn() }))
 const SLUG = 'basic-ribbed-top'
 const addButton = () => screen.getByRole('button', { name: 'Add to cart' })
 
+const fbq = vi.fn()
+
 beforeEach(() => {
   localStorage.clear()
   clearGuestCart()
+  fbq.mockReset()
+  window.fbq = fbq
 })
 
 describe('AddToCart for a visitor', () => {
   it('cannot be used until a color and an in-stock size are chosen (FR-004)', () => {
-    render(<AddToCart mode="guest" slug={SLUG} variant={null} quantity={1} />)
+    render(<AddToCart mode="guest" slug={SLUG} productName="Tee" price={100} variant={null} quantity={1} />)
     expect(addButton()).toBeDisabled()
     expect(screen.getByText('Choose a size to add this item to your cart.')).toBeInTheDocument()
   })
 
   it('adds the chosen quantity to the guest cart and confirms (AC 1)', async () => {
-    render(<AddToCart mode="guest" slug={SLUG} variant={{ id: 902, maxQuantity: 5 }} quantity={2} />)
+    render(<AddToCart mode="guest" slug={SLUG} productName="Tee" price={100} variant={{ id: 902, maxQuantity: 5 }} quantity={2} />)
     await userEvent.click(addButton())
     expect(readGuestCart()).toEqual([{ variantId: 902, slug: SLUG, quantity: 2 }])
     expect(screen.getByRole('status')).toHaveTextContent('Added to your cart.')
   })
 
   it('explains the limit when Black/M (max 1) is added twice (AC 3)', async () => {
-    render(<AddToCart mode="guest" slug="classic-cotton-t-shirt" variant={{ id: 102, maxQuantity: 1 }} quantity={1} />)
+    render(<AddToCart mode="guest" slug="classic-cotton-t-shirt" productName="Tee" price={100} variant={{ id: 102, maxQuantity: 1 }} quantity={1} />)
     await userEvent.click(addButton())
     await userEvent.click(addButton())
     expect(readGuestCart()).toEqual([{ variantId: 102, slug: 'classic-cotton-t-shirt', quantity: 1 }])
@@ -39,7 +43,7 @@ describe('AddToCart for a visitor', () => {
 
   it('adds up to the limit and says so', async () => {
     addToGuestCart({ variantId: 902, slug: SLUG, quantity: 4 }, 5)
-    render(<AddToCart mode="guest" slug={SLUG} variant={{ id: 902, maxQuantity: 5 }} quantity={3} />)
+    render(<AddToCart mode="guest" slug={SLUG} productName="Tee" price={100} variant={{ id: 902, maxQuantity: 5 }} quantity={3} />)
     await userEvent.click(addButton())
     expect(readGuestCart()[0].quantity).toBe(5)
     expect(screen.getByRole('status')).toHaveTextContent('Added to your cart. You can have at most 5 of this item.')
@@ -47,7 +51,7 @@ describe('AddToCart for a visitor', () => {
 
   it('refuses a 31st different item', async () => {
     for (let id = 1; id <= 30; id++) addToGuestCart({ variantId: id, slug: SLUG, quantity: 1 }, 5)
-    render(<AddToCart mode="guest" slug={SLUG} variant={{ id: 902, maxQuantity: 5 }} quantity={1} />)
+    render(<AddToCart mode="guest" slug={SLUG} productName="Tee" price={100} variant={{ id: 902, maxQuantity: 5 }} quantity={1} />)
     await userEvent.click(addButton())
     expect(readGuestCart()).toHaveLength(30)
     expect(screen.getByRole('status')).toHaveTextContent('Your cart is full (30 different items).')
@@ -61,7 +65,7 @@ describe('AddToCart for a customer', () => {
 
   it('adds to the server cart with the product page as the return path, never the guest cart', async () => {
     vi.mocked(addToCartAction).mockResolvedValue({ ok: true })
-    render(<AddToCart mode="customer" slug={SLUG} variant={{ id: 902, maxQuantity: 5 }} quantity={2} />)
+    render(<AddToCart mode="customer" slug={SLUG} productName="Tee" price={100} variant={{ id: 902, maxQuantity: 5 }} quantity={2} />)
     await userEvent.click(addButton())
     expect(addToCartAction).toHaveBeenCalledWith({ variantId: 902, quantity: 2, returnPath: '/products/basic-ribbed-top' })
     expect(await screen.findByText('Added to your cart.')).toBeInTheDocument()
@@ -70,7 +74,7 @@ describe('AddToCart for a customer', () => {
 
   it("shows the API's friendly message next to the button (FR-006)", async () => {
     vi.mocked(addToCartAction).mockResolvedValue({ ok: false, message: 'Only 1 available in total.' })
-    render(<AddToCart mode="customer" slug={SLUG} variant={{ id: 102, maxQuantity: 1 }} quantity={1} />)
+    render(<AddToCart mode="customer" slug={SLUG} productName="Tee" price={100} variant={{ id: 102, maxQuantity: 1 }} quantity={1} />)
     await userEvent.click(addButton())
     expect(await screen.findByRole('status')).toHaveTextContent('Only 1 available in total.')
   })
@@ -78,7 +82,7 @@ describe('AddToCart for a customer', () => {
   it('disables the button while the item is being added', async () => {
     let finish: (value: { ok: true }) => void = () => {}
     vi.mocked(addToCartAction).mockReturnValue(new Promise((resolve) => (finish = resolve)))
-    render(<AddToCart mode="customer" slug={SLUG} variant={{ id: 902, maxQuantity: 5 }} quantity={1} />)
+    render(<AddToCart mode="customer" slug={SLUG} productName="Tee" price={100} variant={{ id: 902, maxQuantity: 5 }} quantity={1} />)
     await userEvent.click(addButton())
     expect(addButton()).toBeDisabled()
     finish({ ok: true })
@@ -88,9 +92,56 @@ describe('AddToCart for a customer', () => {
   })
 })
 
+describe('AddToCart and the Meta Pixel', () => {
+  const addToCartEvent = (quantity: number) => [
+    'track',
+    'AddToCart',
+    {
+      content_ids: [SLUG],
+      content_type: 'product',
+      content_name: 'Tee',
+      contents: [{ id: SLUG, quantity }],
+      value: 100 * quantity,
+      currency: 'EGP',
+    },
+  ]
+
+  it('sends AddToCart when a visitor adds', async () => {
+    render(<AddToCart mode="guest" slug={SLUG} productName="Tee" price={100} variant={{ id: 902, maxQuantity: 5 }} quantity={2} />)
+    await userEvent.click(addButton())
+    expect(fbq.mock.calls).toEqual([addToCartEvent(2)])
+  })
+
+  it('counts only what was added when the limit caps it', async () => {
+    addToGuestCart({ variantId: 902, slug: SLUG, quantity: 4 }, 5)
+    render(<AddToCart mode="guest" slug={SLUG} productName="Tee" price={100} variant={{ id: 902, maxQuantity: 5 }} quantity={3} />)
+    await userEvent.click(addButton())
+    expect(fbq.mock.calls).toEqual([addToCartEvent(1)])
+  })
+
+  it('sends nothing when nothing was added', async () => {
+    addToGuestCart({ variantId: 902, slug: SLUG, quantity: 5 }, 5)
+    render(<AddToCart mode="guest" slug={SLUG} productName="Tee" price={100} variant={{ id: 902, maxQuantity: 5 }} quantity={1} />)
+    await userEvent.click(addButton())
+    expect(fbq).not.toHaveBeenCalled()
+  })
+
+  it('sends AddToCart only when the server accepts a customer add', async () => {
+    vi.mocked(addToCartAction).mockResolvedValueOnce({ ok: false, message: 'Only 1 available in total.' })
+    vi.mocked(addToCartAction).mockResolvedValueOnce({ ok: true })
+    render(<AddToCart mode="customer" slug={SLUG} productName="Tee" price={100} variant={{ id: 902, maxQuantity: 5 }} quantity={1} />)
+    await userEvent.click(addButton())
+    await screen.findByText('Only 1 available in total.')
+    expect(fbq).not.toHaveBeenCalled()
+    await userEvent.click(addButton())
+    await screen.findByText('Added to your cart.')
+    expect(fbq.mock.calls).toEqual([addToCartEvent(1)])
+  })
+})
+
 describe('AddToCart without a cart', () => {
   it('renders nothing (admins, FR-003)', () => {
-    const { container } = render(<AddToCart mode="none" slug={SLUG} variant={{ id: 902, maxQuantity: 5 }} quantity={1} />)
+    const { container } = render(<AddToCart mode="none" slug={SLUG} productName="Tee" price={100} variant={{ id: 902, maxQuantity: 5 }} quantity={1} />)
     expect(container).toBeEmptyDOMElement()
   })
 })

@@ -1,8 +1,10 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
+import { TrackMetaEvent } from '@/components/analytics/track-meta-event'
 import { OrderDetails } from '@/components/orders/order-details'
 import { Button } from '@/components/ui/button'
+import { META_CURRENCY } from '@/lib/analytics/meta-pixel'
 import { isApiError } from '@/lib/api/errors'
 import { getOrder } from '@/lib/api/orders'
 import type { OrderDetails as Order } from '@/lib/api/types'
@@ -49,6 +51,17 @@ function ThankYou({ order }: Readonly<{ order: Order }>) {
           <Link href="/account/orders">See all orders</Link>
         </Button>
       </div>
+      {/* Once per order in this browser: reloading the confirmation must not count a second sale. */}
+      <TrackMetaEvent
+        event="Purchase"
+        params={{
+          value: order.total,
+          currency: META_CURRENCY,
+          num_items: order.items.reduce((sum, item) => sum + item.quantity, 0),
+        }}
+        eventId={`order-${order.orderNumber}`}
+        onceKey={`purchase:${order.orderNumber}`}
+      />
     </section>
   )
 }

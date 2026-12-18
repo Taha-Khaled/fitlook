@@ -1,8 +1,10 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
+import { TrackMetaEvent } from '@/components/analytics/track-meta-event'
 import { CartLines } from '@/components/cart/cart-lines'
 import { CartSummary } from '@/components/cart/cart-summary'
 import { CheckoutForm } from '@/components/checkout/checkout-form'
+import { META_CURRENCY } from '@/lib/analytics/meta-pixel'
 import { getSession } from '@/lib/auth/session'
 import { fromServerCart } from '@/lib/cart/cart-view'
 import { loadCartForPage } from '@/lib/cart/load-cart'
@@ -25,6 +27,7 @@ export default async function CheckoutPage() {
   const cart = fromServerCart(await loadCartForPage(CHECKOUT_PATH), getConfig().imagesBaseUrl)
   if (cart.lines.length === 0) redirect('/cart?notice=empty')
   if (!cart.shipping?.canCheckout) redirect('/cart?notice=unavailable')
+  const productSlugs = [...new Set(cart.lines.flatMap((line) => (line.slug ? [line.slug] : [])))]
 
   return (
     <section className="mx-auto flex w-full max-w-5xl flex-col gap-6 py-6">
@@ -36,6 +39,16 @@ export default async function CheckoutPage() {
           <CartLines lines={cart.lines} />
           <CartSummary cart={cart} />
         </div>
+        <TrackMetaEvent
+          event="InitiateCheckout"
+          params={{
+            content_ids: productSlugs,
+            content_type: 'product',
+            num_items: cart.unitCount,
+            value: cart.subtotal,
+            currency: META_CURRENCY,
+          }}
+        />
       </div>
     </section>
   )
