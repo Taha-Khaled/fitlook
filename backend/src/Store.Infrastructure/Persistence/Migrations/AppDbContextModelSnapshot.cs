@@ -171,6 +171,227 @@ namespace Store.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Store.Domain.Entities.Governorate", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<string>("NameAr")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("NameEn")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<decimal>("ShippingFee")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NameEn")
+                        .IsUnique();
+
+                    b.ToTable("Governorates", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Governorates_ShippingFee", "[ShippingFee] >= 0");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            NameAr = "القاهرة",
+                            NameEn = "Cairo",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 2,
+                            NameAr = "الجيزة",
+                            NameEn = "Giza",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 3,
+                            NameAr = "الإسكندرية",
+                            NameEn = "Alexandria",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 4,
+                            NameAr = "القليوبية",
+                            NameEn = "Qalyubia",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 5,
+                            NameAr = "الدقهلية",
+                            NameEn = "Dakahlia",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 6,
+                            NameAr = "الشرقية",
+                            NameEn = "Sharqia",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 7,
+                            NameAr = "الغربية",
+                            NameEn = "Gharbia",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 8,
+                            NameAr = "المنوفية",
+                            NameEn = "Monufia",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 9,
+                            NameAr = "البحيرة",
+                            NameEn = "Beheira",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 10,
+                            NameAr = "كفر الشيخ",
+                            NameEn = "Kafr El Sheikh",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 11,
+                            NameAr = "دمياط",
+                            NameEn = "Damietta",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 12,
+                            NameAr = "بورسعيد",
+                            NameEn = "Port Said",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 13,
+                            NameAr = "الإسماعيلية",
+                            NameEn = "Ismailia",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 14,
+                            NameAr = "السويس",
+                            NameEn = "Suez",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 15,
+                            NameAr = "الفيوم",
+                            NameEn = "Faiyum",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 16,
+                            NameAr = "بني سويف",
+                            NameEn = "Beni Suef",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 17,
+                            NameAr = "المنيا",
+                            NameEn = "Minya",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 18,
+                            NameAr = "أسيوط",
+                            NameEn = "Asyut",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 19,
+                            NameAr = "سوهاج",
+                            NameEn = "Sohag",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 20,
+                            NameAr = "قنا",
+                            NameEn = "Qena",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 21,
+                            NameAr = "الأقصر",
+                            NameEn = "Luxor",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 22,
+                            NameAr = "أسوان",
+                            NameEn = "Aswan",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 23,
+                            NameAr = "البحر الأحمر",
+                            NameEn = "Red Sea",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 24,
+                            NameAr = "الوادي الجديد",
+                            NameEn = "New Valley",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 25,
+                            NameAr = "مطروح",
+                            NameEn = "Matrouh",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 26,
+                            NameAr = "شمال سيناء",
+                            NameEn = "North Sinai",
+                            ShippingFee = 50m
+                        },
+                        new
+                        {
+                            Id = 27,
+                            NameAr = "جنوب سيناء",
+                            NameEn = "South Sinai",
+                            ShippingFee = 50m
+                        });
+                });
+
             modelBuilder.Entity("Store.Domain.Entities.Order", b =>
                 {
                     b.Property<int>("Id")
@@ -275,7 +496,7 @@ namespace Store.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
-                    b.Property<int>("ProductVariantId")
+                    b.Property<int?>("ProductVariantId")
                         .HasColumnType("int");
 
                     b.Property<int>("Quantity")
@@ -295,7 +516,8 @@ namespace Store.Infrastructure.Persistence.Migrations
                     b.HasIndex("ProductVariantId");
 
                     b.HasIndex("OrderId", "ProductVariantId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[ProductVariantId] IS NOT NULL");
 
                     b.ToTable("OrderItems", null, t =>
                         {
@@ -691,8 +913,7 @@ namespace Store.Infrastructure.Persistence.Migrations
                     b.HasOne("Store.Domain.Entities.ProductVariant", "ProductVariant")
                         .WithMany()
                         .HasForeignKey("ProductVariantId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Order");
 

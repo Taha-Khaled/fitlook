@@ -6,9 +6,11 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import type { CategoryNode } from '@/lib/api/types'
 import { categoryHref } from '@/lib/catalog/product-query'
+import { useT } from '@/lib/i18n/client'
 
 /** "Categories" button that opens the category tree (one level of children). */
 export function CategoryMenu({ categories }: Readonly<{ categories: CategoryNode[] }>) {
+  const t = useT()
   const [open, setOpen] = useState(false)
   const panelId = useId()
   const rootRef = useRef<HTMLDivElement>(null)
@@ -43,12 +45,12 @@ export function CategoryMenu({ categories }: Readonly<{ categories: CategoryNode
         aria-controls={panelId}
         onClick={() => setOpen((value) => !value)}
       >
-        Categories
+        {t('Categories')}
         <ChevronDown aria-hidden="true" className={open ? 'rotate-180 transition-transform' : 'transition-transform'} />
       </Button>
       <nav
         id={panelId}
-        aria-label="Categories"
+        aria-label={t('Categories')}
         hidden={!open}
         className="absolute inset-x-0 top-full z-40 border-b bg-background shadow-md"
       >

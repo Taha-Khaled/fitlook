@@ -18,7 +18,8 @@ function text(label: string, min: number, max: number) {
 export const checkoutSchema = z.object({
   shippingName: text('Full name', 2, 100),
   shippingPhone: phoneSchema,
-  city: text('City', 2, 100),
+  /** The chosen governorate's id, as the select gives it. */
+  governorateId: z.string().regex(/^[1-9]\d{0,4}$/, 'Choose a governorate.'),
   addressLine: text('Address', 5, 300),
   notes: z.string().trim().max(500, 'Notes must be at most 500 characters.'),
 })
@@ -26,9 +27,10 @@ export const checkoutSchema = z.object({
 export type CheckoutInput = z.infer<typeof checkoutSchema>
 export type CheckoutField = keyof CheckoutInput
 
-export const CHECKOUT_FIELDS: readonly CheckoutField[] = ['shippingName', 'shippingPhone', 'city', 'addressLine', 'notes']
+export const CHECKOUT_FIELDS: readonly CheckoutField[] = ['shippingName', 'shippingPhone', 'governorateId', 'addressLine', 'notes']
 
 /** The API body: notes are optional, so empty notes are left out (research R10). */
-export function toPlaceOrderInput({ notes, ...shipping }: CheckoutInput): PlaceOrderInput {
-  return notes ? { ...shipping, notes } : shipping
+export function toPlaceOrderInput({ notes, governorateId, ...shipping }: CheckoutInput): PlaceOrderInput {
+  const input = { ...shipping, governorateId: Number(governorateId) }
+  return notes ? { ...input, notes } : input
 }

@@ -14,7 +14,7 @@ import { type ApiError, isApiError } from '@/lib/api/errors'
 // (name, size, bytes) is logged.
 
 const UNREADABLE_MESSAGE = 'The upload could not be read. Please try again.'
-const TOO_LARGE_MESSAGE = 'The file is larger than 5 MB.'
+const TOO_LARGE_MESSAGE = 'The file is larger than 10 MB.'
 const PRODUCT_GONE_MESSAGE = 'This product no longer exists.'
 
 type Body = { ok: true; bytes: Uint8Array<ArrayBuffer> } | { ok: false; reason: 'tooLarge' | 'unreadable' }

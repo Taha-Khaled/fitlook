@@ -22,7 +22,11 @@ public sealed class GuestOrderRequestValidator : AbstractValidator<GuestOrderReq
             .Must(PhoneNumbers.IsValid)
             .WithMessage(PhoneNumbers.InvalidMessage);
 
-        RuleFor(request => request.City).NotEmpty().Length(MinCityLength, MaxCityLength);
+        RuleFor(request => request.GovernorateId)
+            .NotNull()
+            .WithMessage(ChooseGovernorateMessage)
+            .GreaterThan(0)
+            .WithMessage(ChooseGovernorateMessage);
         RuleFor(request => request.AddressLine).NotEmpty().Length(MinAddressLength, MaxAddressLength);
         RuleFor(request => request.Notes).MaximumLength(MaxNotesLength);
 

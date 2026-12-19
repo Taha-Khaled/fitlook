@@ -7,10 +7,14 @@ import { isApiError } from '@/lib/api/errors'
 import { getOrders } from '@/lib/api/orders'
 import type { OrderSummary, PagedResult } from '@/lib/api/types'
 import { getSession } from '@/lib/auth/session'
+import { getT } from '@/lib/i18n/server'
+import type { Translate } from '@/lib/i18n/translate'
 import { ordersPageHref, parseOrdersPage } from '@/lib/orders/orders-page'
 import { firstParam } from '@/lib/search-params'
 
-export const metadata: Metadata = { title: 'My orders' }
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT())('My orders') }
+}
 
 const ORDERS_PATH = '/account/orders'
 
@@ -30,23 +34,23 @@ async function loadOrders(page: number): Promise<PagedResult<OrderSummary>> {
   }
 }
 
-function NoOrders() {
+function NoOrders({ t }: Readonly<{ t: Translate }>) {
   return (
     <div className="flex flex-col items-start gap-4 rounded-lg border p-6">
-      <p>You have no orders yet.</p>
+      <p>{t('You have no orders yet.')}</p>
       <Button asChild>
-        <Link href="/products">Start shopping</Link>
+        <Link href="/products">{t('Start shopping')}</Link>
       </Button>
     </div>
   )
 }
 
-function PageBeyondLast() {
+function PageBeyondLast({ t }: Readonly<{ t: Translate }>) {
   return (
     <div className="flex flex-col items-start gap-4 rounded-lg border p-6">
-      <p>There are no orders on this page.</p>
+      <p>{t('There are no orders on this page.')}</p>
       <Button asChild variant="outline">
-        <Link href={ORDERS_PATH}>Back to page 1</Link>
+        <Link href={ORDERS_PATH}>{t('Back to page 1')}</Link>
       </Button>
     </div>
   )
@@ -58,14 +62,14 @@ export default async function OrdersPage({ searchParams }: Readonly<OrdersPagePr
   const page = parseOrdersPage(firstParam(query.page))
   if (!session) redirect(`/login?returnUrl=${encodeURIComponent(ordersPageHref(page))}`)
 
-  const result = await loadOrders(page)
+  const [result, t] = await Promise.all([loadOrders(page), getT()])
   let content = <OrderList orders={result.items} page={page} totalPages={result.totalPages} />
-  if (result.totalCount === 0) content = <NoOrders />
-  else if (result.items.length === 0) content = <PageBeyondLast />
+  if (result.totalCount === 0) content = <NoOrders t={t} />
+  else if (result.items.length === 0) content = <PageBeyondLast t={t} />
 
   return (
     <section className="mx-auto flex w-full max-w-4xl flex-col gap-6 py-6">
-      <h1 className="text-2xl font-semibold">My orders</h1>
+      <h1 className="text-2xl font-semibold">{t('My orders')}</h1>
       {content}
     </section>
   )

@@ -1,5 +1,8 @@
+'use client'
+
 import type { FieldValues, Path, UseFormSetError } from 'react-hook-form'
 import type { ActionFailure } from '@/lib/auth/actions'
+import { useT } from '@/lib/i18n/client'
 
 /** Puts a Server Action's field errors on the form fields; returns its form-level message, if any. */
 export function applyActionFailure<Values extends FieldValues>(
@@ -14,12 +17,13 @@ export function applyActionFailure<Values extends FieldValues>(
   return result.formError ?? null
 }
 
-/** Form-level message (e.g. the generic login error). */
+/** Form-level message (e.g. the generic login error), as English source text: translated here. */
 export function FormError({ message }: Readonly<{ message: string | null }>) {
+  const t = useT()
   if (!message) return null
   return (
     <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-      {message}
+      {t(message)}
     </p>
   )
 }

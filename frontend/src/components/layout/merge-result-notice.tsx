@@ -6,6 +6,8 @@ import { useEffect, useSyncExternalStore } from 'react'
 import { Button } from '@/components/ui/button'
 import { decodeMergeResult, MERGE_COOKIE, type MergeNotice, type MergeOutcome } from '@/lib/auth/merge-cookie'
 import { clearGuestCart } from '@/lib/cart/guest-cart-store'
+import { useT } from '@/lib/i18n/client'
+import type { Translate } from '@/lib/i18n/translate'
 
 // The browser half of the guest cart merge (006 research R4; contracts/browser-state.md "Merge flash
 // cookie"). The login action merged on the server and redirected; this reads the outcome it left in
@@ -28,16 +30,16 @@ function deleteMergeCookie(): void {
   document.cookie = `${MERGE_COOKIE}=; Max-Age=0; Path=/; SameSite=Lax`
 }
 
-function reasonText({ reason, quantity }: MergeNotice): string {
+function reasonText(t: Translate, { reason, quantity }: MergeNotice): string {
   switch (reason) {
     case 'outOfStock':
-      return 'out of stock'
+      return t('out of stock')
     case 'quantityReduced':
-      return `quantity reduced to ${quantity}`
+      return t('quantity reduced to {quantity}', { quantity })
     case 'cartFull':
-      return 'your cart is full'
+      return t('your cart is full')
     default:
-      return 'no longer available'
+      return t('no longer available')
   }
 }
 
@@ -74,6 +76,7 @@ const getShown = (): Shown => shownNotice
 const getServerShown = (): Shown => null
 
 export function MergeResultNotice() {
+  const t = useT()
   const pathname = usePathname()
   const shown = useSyncExternalStore(subscribe, getShown, getServerShown)
 
@@ -92,18 +95,18 @@ export function MergeResultNotice() {
   return (
     <div role="status" className="mb-6 flex items-start gap-3 rounded-md border bg-muted px-4 py-3 text-sm">
       <div className="flex flex-1 flex-col gap-1">
-        <p className="font-medium">Some items from your cart changed:</p>
-        <ul className="list-disc pl-5">
+        <p className="font-medium">{t('Some items from your cart changed:')}</p>
+        <ul className="list-disc ps-5">
           {adjustments.map((adjustment, index) => (
             // Entries have no id of their own; the list never changes while it is shown.
             <li key={index}>
-              {adjustment.name ?? 'An item'} — {reasonText(adjustment)}
+              {adjustment.name ?? t('An item')} — {reasonText(t, adjustment)}
             </li>
           ))}
         </ul>
-        {more > 0 && <p>and {more} more {more === 1 ? 'item' : 'items'}</p>}
+        {more > 0 && <p>{more === 1 ? t('and 1 more item') : t('and {count} more items', { count: more })}</p>}
       </div>
-      <Button variant="ghost" size="icon-sm" aria-label="Dismiss" onClick={() => showNotice(null)}>
+      <Button variant="ghost" size="icon-sm" aria-label={t('Dismiss')} onClick={() => showNotice(null)}>
         <X aria-hidden="true" />
       </Button>
     </div>

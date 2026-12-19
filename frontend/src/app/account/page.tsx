@@ -6,8 +6,11 @@ import { me } from '@/lib/api/auth'
 import { isApiError } from '@/lib/api/errors'
 import type { AuthUser } from '@/lib/api/types'
 import { getSession } from '@/lib/auth/session'
+import { getT } from '@/lib/i18n/server'
 
-export const metadata: Metadata = { title: 'My account' }
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT())('My account') }
+}
 
 const RETURN_HERE = encodeURIComponent('/account')
 
@@ -26,19 +29,19 @@ async function loadUser(): Promise<AuthUser> {
 
 export default async function AccountPage() {
   if (!(await getSession())) redirect(`/login?returnUrl=${RETURN_HERE}`)
-  const user = await loadUser()
+  const [user, t] = await Promise.all([loadUser(), getT()])
 
   return (
     <section className="mx-auto flex w-full max-w-lg flex-col gap-6 py-6">
-      <h1 className="text-2xl font-semibold">My account</h1>
+      <h1 className="text-2xl font-semibold">{t('My account')}</h1>
       <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 rounded-lg border p-5">
-        <dt className="text-muted-foreground">Name</dt>
+        <dt className="text-muted-foreground">{t('Name')}</dt>
         <dd className="font-medium">{user.fullName}</dd>
-        <dt className="text-muted-foreground">Email</dt>
+        <dt className="text-muted-foreground">{t('Email')}</dt>
         <dd className="font-medium break-all">{user.email}</dd>
       </dl>
       <Button asChild variant="outline" className="self-start">
-        <Link href="/account/orders">My orders</Link>
+        <Link href="/account/orders">{t('My orders')}</Link>
       </Button>
     </section>
   )

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { Geist } from 'next/font/google'
+import { Cairo, Geist } from 'next/font/google'
 import { unstable_rethrow } from 'next/navigation'
 import Script from 'next/script'
 import type { ReactNode } from 'react'
@@ -15,14 +15,18 @@ import { getCategoriesOrEmpty } from '@/lib/api/catalog'
 import { metaPixelBaseCode } from '@/lib/analytics/meta-pixel-snippet'
 import type { UserRole } from '@/lib/api/types'
 import { getSession } from '@/lib/auth/session'
+import { I18nProvider } from '@/lib/i18n/client'
+import { directionOf } from '@/lib/i18n/config'
+import { getLocale, getT } from '@/lib/i18n/server'
 import { unitCount } from '@/lib/cart/cart-view'
 import { siteShareMetadata } from '@/lib/seo'
 import { STORE_NAME } from '@/lib/site'
 import { getSiteConfig } from '@/lib/site-config'
-import { cn } from '@/lib/utils'
 import './globals.css'
 
 const geist = Geist({ subsets: ['latin'], variable: '--font-sans' })
+// Arabic text (Geist has no Arabic letters); used for the whole page in Arabic.
+const cairo = Cairo({ subsets: ['arabic', 'latin'], variable: '--font-arabic' })
 
 /** Units in the customer's server cart, or null when it cannot be read: the page must still render. */
 async function customerCartCount(): Promise<number | null> {
@@ -43,27 +47,29 @@ async function cartFor(role: UserRole | null): Promise<CartSlotState> {
 
 const DESCRIPTION = 'Clothes and shoes, delivered across Egypt. Prices in EGP, cash on delivery.'
 
-/** Read per request: SITE_URL (absolute link-preview URLs) is a runtime setting. */
-export function generateMetadata(): Metadata {
+/** Read per request: SITE_URL (absolute link-preview URLs) and the language are runtime settings. */
+export async function generateMetadata(): Promise<Metadata> {
   const { siteUrl } = getSiteConfig()
+  const description = (await getT())(DESCRIPTION)
   return {
     ...(siteUrl ? { metadataBase: new URL(siteUrl) } : {}),
     title: { default: STORE_NAME, template: `%s | ${STORE_NAME}` },
-    description: DESCRIPTION,
-    ...siteShareMetadata(DESCRIPTION),
+    description,
+    ...siteShareMetadata(description),
   }
 }
 
 export default async function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   // Categories are empty when the API is down, so the page still renders (contracts/routes.md "Layout").
-  const [categories, session] = await Promise.all([getCategoriesOrEmpty(), getSession()])
+  const [categories, session, locale] = await Promise.all([getCategoriesOrEmpty(), getSession(), getLocale()])
   const user = session ? { fullName: session.user.fullName, role: session.user.role } : null
   const cart = await cartFor(user?.role ?? null)
   const { metaPixelId } = getSiteConfig()
 
   return (
-    <html lang="en" dir="ltr" className={cn('font-sans', geist.variable)}>
+    <html lang={locale} dir={directionOf(locale)} className={`font-sans ${geist.variable} ${cairo.variable}`}>
       <body className="flex min-h-dvh flex-col bg-background text-foreground antialiased">
+        <I18nProvider locale={locale}>
         <SiteHeader
           categoryMenu={<CategoryMenu categories={categories} />}
           accountMenu={<AccountMenu user={user} />}
@@ -75,6 +81,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           {children}
         </main>
         <SiteFooter categories={categories} />
+        </I18nProvider>
         {metaPixelId && (
           <>
             {/* Before the page is interactive, so events sent as pages show are queued, not lost. */}

@@ -1,13 +1,14 @@
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using Store.Application.Cart.Responses;
 using Store.Application.Common;
 using Store.Application.Common.Errors;
 using Store.Application.Common.Validation;
 using Store.Application.Orders.Requests;
 using Store.Application.Orders.Responses;
+using Store.Application.Orders.Validators;
+using ValidationException = Store.Application.Common.Errors.ValidationException;
 using Store.Domain;
 using Store.Domain.Entities;
 
@@ -24,7 +25,6 @@ public sealed class CheckoutService(
     IOrderNumberGenerator orderNumbers,
     IValidator<PlaceOrderRequest> validator,
     IValidator<GuestOrderRequest> guestValidator,
-    IOptions<ShopOptions> shopOptions,
     TimeProvider timeProvider,
     ILogger<CheckoutService> logger)
 {
@@ -35,11 +35,12 @@ public sealed class CheckoutService(
     {
         var shipping = Normalize(request);
         await validator.ValidateOrThrowAsync(shipping, cancellationToken);
+        var governorate = await GovernorateAsync(shipping.GovernorateId!.Value, cancellationToken);
 
         var attempt = 0;
         var order = await ConcurrencyRetry.RunAsync(
             db,
-            token => PlaceOnceAsync(userId, shipping, ++attempt, token),
+            token => PlaceOnceAsync(userId, shipping, governorate, ++attempt, token),
             () => CheckoutConflict(userId),
             cancellationToken);
 
@@ -56,17 +57,18 @@ public sealed class CheckoutService(
     {
         var normalized = Normalize(request);
         await guestValidator.ValidateOrThrowAsync(normalized, cancellationToken);
+        var governorate = await GovernorateAsync(normalized.GovernorateId!.Value, cancellationToken);
         var shipping = new ShippingDetails(
             normalized.ShippingName,
             normalized.ShippingPhone,
-            normalized.City,
+            governorate.NameEn,
             normalized.AddressLine,
             normalized.Notes);
 
         var attempt = 0;
         var order = await ConcurrencyRetry.RunAsync(
             db,
-            token => PlaceGuestOnceAsync(shipping, normalized.Items!, ++attempt, token),
+            token => PlaceGuestOnceAsync(shipping, governorate.ShippingFee, normalized.Items!, ++attempt, token),
             () => CheckoutConflict(null),
             cancellationToken);
 
@@ -76,6 +78,7 @@ public sealed class CheckoutService(
     /// <summary>One guest attempt; runs inside the transaction opened by <see cref="ConcurrencyRetry"/>.</summary>
     private async Task<Order> PlaceGuestOnceAsync(
         ShippingDetails shipping,
+        decimal shippingFee,
         IReadOnlyList<GuestOrderItemRequest> lines,
         int attempt,
         CancellationToken cancellationToken)
@@ -107,7 +110,7 @@ public sealed class CheckoutService(
             userId: null,
             shipping,
             items,
-            shopOptions.Value.ShippingFee,
+            shippingFee,
             timeProvider.GetUtcNow().UtcDateTime);
 
         db.Orders.Add(order);
@@ -125,6 +128,7 @@ public sealed class CheckoutService(
     private async Task<Order> PlaceOnceAsync(
         int userId,
         PlaceOrderRequest shipping,
+        Governorate governorate,
         int attempt,
         CancellationToken cancellationToken)
     {
@@ -141,9 +145,9 @@ public sealed class CheckoutService(
         var order = Order.CreatePending(
             orderNumber,
             userId,
-            new ShippingDetails(shipping.ShippingName, shipping.ShippingPhone, shipping.City, shipping.AddressLine, shipping.Notes),
+            new ShippingDetails(shipping.ShippingName, shipping.ShippingPhone, governorate.NameEn, shipping.AddressLine, shipping.Notes),
             items,
-            shopOptions.Value.ShippingFee,
+            governorate.ShippingFee,
             timeProvider.GetUtcNow().UtcDateTime);
 
         db.Orders.Add(order);
@@ -257,11 +261,16 @@ public sealed class CheckoutService(
         return new ConflictException(ErrorCodes.CheckoutConflict, "Your order could not be placed right now. Please try again.");
     }
 
+    /// <summary>The chosen governorate (its fee and name go on the order); unknown → a field error.</summary>
+    private async Task<Governorate> GovernorateAsync(int governorateId, CancellationToken cancellationToken) =>
+        await db.Governorates.AsNoTracking().SingleOrDefaultAsync(governorate => governorate.Id == governorateId, cancellationToken)
+        ?? throw ValidationException.ForField("governorateId", PlaceOrderRequestValidator.ChooseGovernorateMessage);
+
     private static GuestOrderRequest Normalize(GuestOrderRequest request) =>
         new(
             request.ShippingName?.Trim() ?? string.Empty,
             request.ShippingPhone?.Trim() ?? string.Empty,
-            request.City?.Trim() ?? string.Empty,
+            request.GovernorateId,
             request.AddressLine?.Trim() ?? string.Empty,
             string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim(),
             request.Items);
@@ -270,7 +279,7 @@ public sealed class CheckoutService(
         new(
             request.ShippingName?.Trim() ?? string.Empty,
             request.ShippingPhone?.Trim() ?? string.Empty,
-            request.City?.Trim() ?? string.Empty,
+            request.GovernorateId,
             request.AddressLine?.Trim() ?? string.Empty,
             string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim());
 }

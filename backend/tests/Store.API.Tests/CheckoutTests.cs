@@ -76,7 +76,7 @@ public class CheckoutTests(StoreApiFactory factory) : IClassFixture<StoreApiFact
         {
             shippingName = "Test Customer",
             shippingPhone = "+20abc",
-            city = (string?)null,
+            governorateId = (int?)null,
             addressLine = "12 Tahrir Street",
             notes = new string('n', 501)
         });
@@ -85,7 +85,7 @@ public class CheckoutTests(StoreApiFactory factory) : IClassFixture<StoreApiFact
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         var error = await response.ReadErrorAsync();
         error.Code.ShouldBe("validationFailed");
-        error.Errors.ShouldNotBeNull().Keys.ShouldBe(["shippingPhone", "city", "notes"], ignoreOrder: true);
+        error.Errors.ShouldNotBeNull().Keys.ShouldBe(["shippingPhone", "governorateId", "notes"], ignoreOrder: true);
     }
 
     [Fact]
@@ -97,7 +97,7 @@ public class CheckoutTests(StoreApiFactory factory) : IClassFixture<StoreApiFact
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         (await response.ReadErrorAsync()).Errors.ShouldNotBeNull().Keys
-            .ShouldBe(["shippingName", "shippingPhone", "city", "addressLine"], ignoreOrder: true);
+            .ShouldBe(["shippingName", "shippingPhone", "governorateId", "addressLine"], ignoreOrder: true);
     }
 
     [Fact]
@@ -122,14 +122,14 @@ public class CheckoutTests(StoreApiFactory factory) : IClassFixture<StoreApiFact
         {
             shippingName = "  A  ",
             shippingPhone = "  ",
-            city = " C ",
+            governorateId = 0,
             addressLine = "  12  ",
             notes = (string?)null
         });
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         (await response.ReadErrorAsync()).Errors.ShouldNotBeNull().Keys
-            .ShouldBe(["shippingName", "shippingPhone", "city", "addressLine"], ignoreOrder: true);
+            .ShouldBe(["shippingName", "shippingPhone", "governorateId", "addressLine"], ignoreOrder: true);
     }
 
     [Fact]
@@ -206,7 +206,7 @@ public class CheckoutTests(StoreApiFactory factory) : IClassFixture<StoreApiFact
         {
             shippingName = "  Mona Ali ",
             shippingPhone = " 01000000003 ",
-            city = " Giza ",
+            governorateId = 2,
             addressLine = "  5 Pyramids Road  ",
             notes = "  Call before delivery  "
         });
@@ -234,7 +234,7 @@ public class CheckoutTests(StoreApiFactory factory) : IClassFixture<StoreApiFact
         {
             shippingName = "Test Customer",
             shippingPhone = "+201000000000",
-            city = "Cairo",
+            governorateId = 1,
             addressLine = "12 Tahrir Street",
             notes = "   "
         });

@@ -188,7 +188,7 @@ public class SeedingTests : IAsyncLifetime
         await using var context = _db.CreateContext();
 
         var items = await context.OrderItems
-            .Select(i => new { i.Order.OrderNumber, i.ProductName, i.ColorName, i.SizeName, i.UnitPrice, i.Quantity, Variant = i.ProductVariant.Product.Name })
+            .Select(i => new { i.Order.OrderNumber, i.ProductName, i.ColorName, i.SizeName, i.UnitPrice, i.Quantity, Variant = i.ProductVariant!.Product.Name })
             .ToListAsync();
 
         items.Select(i => (i.OrderNumber, i.ProductName, i.ColorName, i.SizeName, i.UnitPrice, i.Quantity))

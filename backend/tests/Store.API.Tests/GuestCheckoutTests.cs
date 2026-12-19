@@ -14,7 +14,7 @@ public class GuestCheckoutTests(StoreApiFactory factory) : IClassFixture<StoreAp
     {
         shippingName = "Guest Buyer",
         shippingPhone = "01012345678",
-        city = "Cairo",
+        governorateId = 1,
         addressLine = "12 Tahrir Street",
         notes = (string?)null,
         items
@@ -86,13 +86,22 @@ public class GuestCheckoutTests(StoreApiFactory factory) : IClassFixture<StoreAp
     }
 
     [Fact]
-    public async Task ShippingFee_IsPublic()
+    public async Task UnknownGovernorate_Returns400OnTheField()
     {
-        var client = factory.CreateClient();
+        var variantId = await factory.VariantIdAsync(RibbedTopWhiteS);
+        var body = new
+        {
+            shippingName = "Guest Buyer",
+            shippingPhone = "01012345678",
+            governorateId = 99,
+            addressLine = "12 Tahrir Street",
+            items = new[] { new { variantId, quantity = 1 } }
+        };
 
-        var body = await client.GetFromJsonAsync<ShippingBody>("/api/guest-orders/shipping");
+        var response = await PlaceAsync(body);
 
-        body.ShouldNotBeNull().Fee.ShouldBe(50m);
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await response.ReadErrorAsync()).Errors.ShouldNotBeNull().Keys.ShouldBe(["governorateId"]);
     }
 
     [Fact]
@@ -111,6 +120,4 @@ public class GuestCheckoutTests(StoreApiFactory factory) : IClassFixture<StoreAp
         details.Customer.ShouldBeNull();
         details.ShippingPhone.ShouldBe("01012345678");
     }
-
-    private sealed record ShippingBody(decimal Fee);
 }

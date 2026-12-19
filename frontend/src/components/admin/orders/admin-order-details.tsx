@@ -1,8 +1,11 @@
+'use client'
+
 import { CartSummary } from '@/components/cart/cart-summary'
 import { OrderStatusBadge } from '@/components/orders/order-status-badge'
 import type { AdminOrderDetails as Order } from '@/lib/api/admin/types'
 import { formatCairoDate } from '@/lib/format/date'
 import { formatMoney } from '@/lib/format/money'
+import { useT } from '@/lib/i18n/client'
 import { StatusButtons } from './status-buttons'
 
 /**
@@ -10,21 +13,22 @@ import { StatusButtons } from './status-buttons'
  * checkout, totals in EGP, the status with the allowed next steps, and dates in Cairo time.
  */
 export function AdminOrderDetails({ order }: Readonly<{ order: Order }>) {
+  const t = useT()
   return (
     <article className="flex flex-col gap-6" aria-labelledby="order-heading">
       <header className="flex flex-wrap items-center gap-3">
         <h1 id="order-heading" className="text-2xl font-semibold">
-          Order {order.orderNumber}
+          {t('Order {number}', { number: order.orderNumber })}
         </h1>
         <OrderStatusBadge status={order.status} />
       </header>
 
       <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
-        <dt className="text-muted-foreground">Placed</dt>
+        <dt className="text-muted-foreground">{t('Placed')}</dt>
         <dd>
           <time dateTime={order.createdAt}>{formatCairoDate(order.createdAt)}</time>
         </dd>
-        <dt className="text-muted-foreground">Last updated</dt>
+        <dt className="text-muted-foreground">{t('Last updated')}</dt>
         <dd>
           <time dateTime={order.updatedAt}>{formatCairoDate(order.updatedAt)}</time>
         </dd>
@@ -35,7 +39,7 @@ export function AdminOrderDetails({ order }: Readonly<{ order: Order }>) {
       <div className="grid gap-6 md:grid-cols-[1fr_20rem]">
         <section aria-labelledby="order-items" className="flex flex-col gap-3">
           <h2 id="order-items" className="text-lg font-semibold">
-            Items
+            {t('Items')}
           </h2>
           <ul className="flex flex-col">
             {order.items.map((item) => (
@@ -59,7 +63,7 @@ export function AdminOrderDetails({ order }: Readonly<{ order: Order }>) {
           <CartSummary cart={{ subtotal: order.subtotal, shipping: { fee: order.shippingFee, total: order.total, canCheckout: false } }} />
           <section aria-labelledby="order-customer" className="flex flex-col gap-1 text-sm">
             <h2 id="order-customer" className="text-lg font-semibold">
-              Customer
+              {t('Customer')}
             </h2>
             {order.customer ? (
               <>
@@ -68,12 +72,12 @@ export function AdminOrderDetails({ order }: Readonly<{ order: Order }>) {
                 <p>{order.customer.phone}</p>
               </>
             ) : (
-              <p>Guest (no account): see the shipping details.</p>
+              <p>{t('Guest (no account): see the shipping details.')}</p>
             )}
           </section>
           <section aria-labelledby="order-shipping" className="flex flex-col gap-1 text-sm">
             <h2 id="order-shipping" className="text-lg font-semibold">
-              Shipping to
+              {t('Shipping to')}
             </h2>
             <p>{order.shippingName}</p>
             <p>{order.shippingPhone}</p>
@@ -81,7 +85,7 @@ export function AdminOrderDetails({ order }: Readonly<{ order: Order }>) {
             <p>{order.city}</p>
             {order.notes && (
               <p className="mt-2">
-                <span className="text-muted-foreground">Notes: </span>
+                <span className="text-muted-foreground">{t('Notes:')} </span>
                 {order.notes}
               </p>
             )}

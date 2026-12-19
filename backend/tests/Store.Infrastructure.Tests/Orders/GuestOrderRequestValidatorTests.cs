@@ -10,7 +10,7 @@ public class GuestOrderRequestValidatorTests
     private readonly GuestOrderRequestValidator _validator = new();
 
     private static GuestOrderRequest Request(params GuestOrderItemRequest[] items) =>
-        new("Guest Buyer", "01012345678", "Cairo", "12 Tahrir Street", null, items);
+        new("Guest Buyer", "01012345678", 1, "12 Tahrir Street", null, items);
 
     [Fact]
     public void ValidOrder_Passes() =>
@@ -19,10 +19,10 @@ public class GuestOrderRequestValidatorTests
     [Fact]
     public void NoEmailIsNeeded_ButTheShippingRulesApply()
     {
-        var result = _validator.Validate(new GuestOrderRequest("", "+20abc", "", "", null, [new(1, 1)]));
+        var result = _validator.Validate(new GuestOrderRequest("", "+20abc", null, "", null, [new(1, 1)]));
 
         result.Errors.Select(error => error.PropertyName).Distinct()
-            .ShouldBe(["ShippingName", "ShippingPhone", "City", "AddressLine"], ignoreOrder: true);
+            .ShouldBe(["ShippingName", "ShippingPhone", "GovernorateId", "AddressLine"], ignoreOrder: true);
     }
 
     [Fact]

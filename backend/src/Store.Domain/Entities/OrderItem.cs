@@ -2,6 +2,14 @@ namespace Store.Domain.Entities;
 
 public class OrderItem
 {
+    /// <summary>For EF Core: the public constructor's variant id is not nullable, the column is.</summary>
+    private OrderItem()
+    {
+        ProductName = null!;
+        ColorName = null!;
+        SizeName = null!;
+    }
+
     public OrderItem(
         int productVariantId,
         string productName,
@@ -20,7 +28,8 @@ public class OrderItem
 
     public int Id { get; private set; }
     public int OrderId { get; private set; }
-    public int ProductVariantId { get; private set; }
+    /// <summary>The variant bought; null once its product was deleted (the snapshot fields stay).</summary>
+    public int? ProductVariantId { get; private set; }
     public string ProductName { get; private set; }
     public string ColorName { get; private set; }
     public string SizeName { get; private set; }
@@ -28,5 +37,5 @@ public class OrderItem
     public int Quantity { get; private set; }
 
     public Order Order { get; private set; } = null!;
-    public ProductVariant ProductVariant { get; private set; } = null!;
+    public ProductVariant? ProductVariant { get; private set; }
 }

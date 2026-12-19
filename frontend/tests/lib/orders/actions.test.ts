@@ -22,7 +22,7 @@ const API = 'http://api.test'
 const shipping = {
   shippingName: ' Demo Customer ',
   shippingPhone: '+201000000002',
-  city: 'Cairo',
+  governorateId: '1',
   addressLine: '12 Tahrir Street',
   notes: '',
 }
@@ -55,15 +55,15 @@ describe('placeOrderAction', () => {
     await redirectTarget(placeOrderAction(shipping))
     await redirectTarget(placeOrderAction({ ...shipping, notes: ' Call first ' }))
     expect(bodies).toEqual([
-      { shippingName: 'Demo Customer', shippingPhone: '+201000000002', city: 'Cairo', addressLine: '12 Tahrir Street' },
-      { shippingName: 'Demo Customer', shippingPhone: '+201000000002', city: 'Cairo', addressLine: '12 Tahrir Street', notes: 'Call first' },
+      { shippingName: 'Demo Customer', shippingPhone: '+201000000002', governorateId: 1, addressLine: '12 Tahrir Street' },
+      { shippingName: 'Demo Customer', shippingPhone: '+201000000002', governorateId: 1, addressLine: '12 Tahrir Street', notes: 'Call first' },
     ])
   })
 
   it('returns field errors for invalid details without calling the API', async () => {
-    await expect(placeOrderAction({ ...shipping, city: '', shippingPhone: '0100abc' })).resolves.toEqual({
+    await expect(placeOrderAction({ ...shipping, governorateId: '', shippingPhone: '0100abc' })).resolves.toEqual({
       ok: false,
-      fieldErrors: { city: 'City is required.', shippingPhone: 'Use digits only, with an optional leading +.' },
+      fieldErrors: { governorateId: 'Choose a governorate.', shippingPhone: 'Use digits only, with an optional leading +.' },
     })
     await expect(placeOrderAction(null)).resolves.toMatchObject({ ok: false, fieldErrors: expect.any(Object) })
     expect(callCount('POST /api/orders')).toBe(0)
@@ -119,8 +119,8 @@ describe('placeOrderAction', () => {
   })
 
   it("puts the API's field errors on the matching fields", async () => {
-    server.use(http.post(`${API}/api/orders`, () => apiError(400, 'validationFailed', 'Invalid.', { city: ['City is too short.'], other: ['x'] })))
-    await expect(placeOrderAction(shipping)).resolves.toEqual({ ok: false, fieldErrors: { city: 'City is too short.' } })
+    server.use(http.post(`${API}/api/orders`, () => apiError(400, 'validationFailed', 'Invalid.', { governorateId: ['Choose a governorate.'], other: ['x'] })))
+    await expect(placeOrderAction(shipping)).resolves.toEqual({ ok: false, fieldErrors: { governorateId: 'Choose a governorate.' } })
   })
 
   it('falls back to a form message for a validation error on no known field', async () => {

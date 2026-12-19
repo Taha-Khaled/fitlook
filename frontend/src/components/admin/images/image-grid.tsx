@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Notice } from '@/components/admin/notice'
 import type { PanelMessage } from '@/components/admin/variants/variants-table'
+import { useT } from '@/lib/i18n/client'
 import { ImageCard, type ImageCardImage } from './image-card'
 import { ImageUploadForm } from './image-upload-form'
 
@@ -27,11 +28,11 @@ interface ImageGroup {
 const NO_COLOR = 'No color'
 
 /** Groups by color in first-seen order, "No color" last; each group in display order. */
-function groupByColor(images: readonly GridImage[]): ImageGroup[] {
+function groupByColor(images: readonly GridImage[], noColor: string): ImageGroup[] {
   const groups = new Map<string, ImageGroup>()
   for (const image of images) {
     const key = image.colorId === null ? 'none' : String(image.colorId)
-    const group = groups.get(key) ?? { key, name: image.colorName ?? NO_COLOR, images: [] }
+    const group = groups.get(key) ?? { key, name: image.colorName ?? noColor, images: [] }
     group.images.push(image)
     groups.set(key, group)
   }
@@ -44,16 +45,17 @@ function groupByColor(images: readonly GridImage[]): ImageGroup[] {
  * the upload form (spec FR-021). One message area, so a notice stays after the page refreshes.
  */
 export function ImageGrid({ productId, images, colors }: Readonly<ImageGridProps>) {
+  const t = useT()
   const [message, setMessage] = useState<PanelMessage | null>(null)
 
   return (
     <section aria-labelledby="product-images" className="flex flex-col gap-4">
       <h2 id="product-images" className="text-lg font-semibold">
-        Images
+        {t('Images')}
       </h2>
       {message && <Notice kind={message.kind}>{message.text}</Notice>}
-      {images.length === 0 && <p className="text-sm text-muted-foreground">No images yet. Upload one below.</p>}
-      {groupByColor(images).map((group) => (
+      {images.length === 0 && <p className="text-sm text-muted-foreground">{t('No images yet. Upload one below.')}</p>}
+      {groupByColor(images, t(NO_COLOR)).map((group) => (
         <section key={group.key} aria-labelledby={`image-group-${group.key}`} className="flex flex-col gap-2">
           <h3 id={`image-group-${group.key}`} className="font-medium">
             {group.name}
@@ -64,7 +66,7 @@ export function ImageGrid({ productId, images, colors }: Readonly<ImageGridProps
                 key={`${image.id}-${image.displayOrder}`}
                 productId={productId}
                 image={image}
-                label={`${group.name} image ${index + 1}`}
+                label={t('{color} image {number}', { color: group.name, number: index + 1 })}
                 onResult={setMessage}
               />
             ))}

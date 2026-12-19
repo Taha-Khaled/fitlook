@@ -10,10 +10,14 @@ import { getOrder } from '@/lib/api/orders'
 import type { OrderDetails as Order } from '@/lib/api/types'
 import { getSession } from '@/lib/auth/session'
 import { formatMoney } from '@/lib/format/money'
+import { getT } from '@/lib/i18n/server'
+import type { Translate } from '@/lib/i18n/translate'
 import { parseOrderId } from '@/lib/orders/order-id'
 import { firstParam } from '@/lib/search-params'
 
-export const metadata: Metadata = { title: 'Order details' }
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT())('Order details') }
+}
 
 interface OrderPageProps {
   params: Promise<{ id: string }>
@@ -36,19 +40,21 @@ async function loadOrder(rawId: string, path: string): Promise<Order> {
 }
 
 /** Shown right after checkout (`?placed=1`, spec FR-028). */
-function ThankYou({ order }: Readonly<{ order: Order }>) {
+function ThankYou({ order, t }: Readonly<{ order: Order; t: Translate }>) {
   return (
     <section role="status" className="flex flex-col gap-3 rounded-lg border bg-muted p-5">
-      <p className="text-lg font-semibold">Thank you! Your order {order.orderNumber} has been placed.</p>
+      <p className="text-lg font-semibold">
+        {t('Thank you! Your order {orderNumber} has been placed.', { orderNumber: order.orderNumber })}
+      </p>
       <p className="text-sm">
-        You&apos;ll pay {formatMoney(order.total)} in cash when it arrives.
+        {t("You'll pay {total} in cash when it arrives.", { total: formatMoney(order.total) })}
       </p>
       <div className="flex flex-wrap gap-2">
         <Button asChild>
-          <Link href="/products">Keep shopping</Link>
+          <Link href="/products">{t('Keep shopping')}</Link>
         </Button>
         <Button asChild variant="outline">
-          <Link href="/account/orders">See all orders</Link>
+          <Link href="/account/orders">{t('See all orders')}</Link>
         </Button>
       </div>
       {/* Once per order in this browser: reloading the confirmation must not count a second sale. */}
@@ -71,15 +77,15 @@ export default async function OrderPage({ params, searchParams }: Readonly<Order
   const path = `/account/orders/${id}`
   if (!session) redirect(`/login?returnUrl=${encodeURIComponent(path)}`)
 
-  const order = await loadOrder(id, path)
+  const [order, t] = await Promise.all([loadOrder(id, path), getT()])
   const placed = firstParam(query.placed) === '1'
 
   return (
     <section className="mx-auto flex w-full max-w-5xl flex-col gap-6 py-6">
-      {placed && <ThankYou order={order} />}
+      {placed && <ThankYou order={order} t={t} />}
       <OrderDetails order={order} />
       <Link href="/account/orders" className="text-sm underline underline-offset-4">
-        All orders
+        {t('All orders')}
       </Link>
     </section>
   )

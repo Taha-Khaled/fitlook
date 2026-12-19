@@ -13,6 +13,7 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import { useT } from '@/lib/i18n/client'
 import { cancelOrderAction } from '@/lib/orders/actions'
 
 interface CancelOrderButtonProps {
@@ -28,6 +29,7 @@ interface CancelOrderButtonProps {
  * button but still says why.
  */
 export function CancelOrderButton({ orderId, orderNumber, canCancel }: Readonly<CancelOrderButtonProps>) {
+  const t = useT()
   const [pending, startTransition] = useTransition()
   const [message, setMessage] = useState<string | null>(null)
 
@@ -44,19 +46,19 @@ export function CancelOrderButton({ orderId, orderNumber, canCancel }: Readonly<
       {canCancel && (
         <AlertDialog>
           <AlertDialogTrigger asChild>
-            <Button variant="destructive" disabled={pending}>
-              {pending ? 'Cancelling…' : 'Cancel order'}
+            <Button variant="destructive" disabled={pending} loading={pending}>
+              {pending ? t('Cancelling…') : t('Cancel order')}
             </Button>
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Cancel order {orderNumber}?</AlertDialogTitle>
-              <AlertDialogDescription>This can&apos;t be undone.</AlertDialogDescription>
+              <AlertDialogTitle>{t('Cancel order {orderNumber}?', { orderNumber })}</AlertDialogTitle>
+              <AlertDialogDescription>{t("This can't be undone.")}</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>Keep order</AlertDialogCancel>
+              <AlertDialogCancel>{t('Keep order')}</AlertDialogCancel>
               <AlertDialogAction variant="destructive" onClick={cancel}>
-                Cancel order
+                {t('Cancel order')}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
@@ -64,7 +66,7 @@ export function CancelOrderButton({ orderId, orderNumber, canCancel }: Readonly<
       )}
       {message && (
         <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-          {message}
+          {t(message)}
         </p>
       )}
     </div>

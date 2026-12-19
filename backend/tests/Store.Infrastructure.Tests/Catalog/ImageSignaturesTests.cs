@@ -41,7 +41,7 @@ public class ImageSignaturesTests
     [Fact]
     public void Limits_Are5MiB_WithRoomForTheForm()
     {
-        ImageLimits.MaxBytes.ShouldBe(5_242_880);
+        ImageLimits.MaxBytes.ShouldBe(10_485_760);
         ImageLimits.RequestLimitBytes.ShouldBeGreaterThan(ImageLimits.MaxBytes);
     }
 

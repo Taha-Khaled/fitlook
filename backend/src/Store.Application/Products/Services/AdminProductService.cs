@@ -1,3 +1,4 @@
+using Store.Application.Common.Storage;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -22,6 +23,7 @@ public sealed class AdminProductService(
     IValidator<SaveProductRequest> saveValidator,
     IValidator<SetProductStatusRequest> statusValidator,
     IValidator<AdminProductListQuery> listValidator,
+    IFileStorage storage,
     IOptions<ShopOptions> shopOptions,
     TimeProvider timeProvider,
     ILogger<AdminProductService> logger)
@@ -182,6 +184,51 @@ public sealed class AdminProductService(
 
         logger.LogInformation("Product {ProductId} updated in category {CategoryId}", productId, product.CategoryId);
         return await GetAsync(productId, cancellationToken);
+    }
+
+    /// <summary>
+    /// Deletes the product for good: its variants, images and cart lines go with it. Orders keep
+    /// their lines (name, color, size and price are snapshots); the lines just lose the link to the
+    /// variant. Uploaded image files are removed after the delete is saved.
+    /// </summary>
+    public async Task DeleteAsync(int productId, CancellationToken cancellationToken = default)
+    {
+        var product = await db.Products
+            .Include(candidate => candidate.Images)
+            .SingleOrDefaultAsync(candidate => candidate.Id == productId, cancellationToken)
+            ?? throw new NotFoundException(ErrorCodes.ProductNotFound, "Product not found.");
+        var uploadedFiles = product.Images
+            .Select(image => image.Url)
+            .Where(ProductImageUrls.IsUploaded)
+            .Select(ProductImageUrls.FileName)
+            .ToList();
+
+        await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken))
+        {
+            var variantIds = db.ProductVariants.Where(variant => variant.ProductId == productId).Select(variant => variant.Id);
+            var unlinked = await db.OrderItems
+                .Where(item => item.ProductVariantId != null && variantIds.Contains(item.ProductVariantId.Value))
+                .ExecuteUpdateAsync(set => set.SetProperty(item => item.ProductVariantId, (int?)null), cancellationToken);
+            db.Products.Remove(product);
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            logger.LogInformation(
+                "Product {ProductId} deleted; {OrderLineCount} order lines kept without their variant",
+                productId,
+                unlinked);
+        }
+
+        foreach (var fileName in uploadedFiles)
+        {
+            try
+            {
+                await storage.DeleteAsync(fileName, CancellationToken.None);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                logger.LogWarning(exception, "Image file of deleted product {ProductId} could not be removed", productId);
+            }
+        }
     }
 
     public async Task<AdminProductDetailsResponse> SetStatusAsync(

@@ -364,7 +364,7 @@ export async function placeOrderAsNewCustomer(
     }
     const placed = await api.post('/api/orders', {
       headers,
-      data: { shippingName: NEW_CUSTOMER_NAME, shippingPhone: '+201001234567', city: 'Cairo', addressLine: '12 Tahrir Street' },
+      data: { shippingName: NEW_CUSTOMER_NAME, shippingPhone: '+201001234567', governorateId: 1, addressLine: '12 Tahrir Street' },
     })
     expect(placed.ok(), 'place the order').toBe(true)
     const order = (await placed.json()) as { id: number; orderNumber: string }

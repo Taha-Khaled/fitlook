@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { deleteCategoryAction } from '@/lib/admin/categories/actions'
+import { useT } from '@/lib/i18n/client'
 
 interface DeleteCategoryButtonProps {
   categoryId: number
@@ -26,34 +27,35 @@ interface DeleteCategoryButtonProps {
 
 /** Deletes a category after a confirmation (spec FR-026): one still in use can't be deleted. */
 export function DeleteCategoryButton({ categoryId, name, onResult }: Readonly<DeleteCategoryButtonProps>) {
+  const t = useT()
   const [pending, startTransition] = useTransition()
 
   const remove = () => {
     onResult(null)
     startTransition(async () => {
       const result = await deleteCategoryAction({ categoryId })
-      onResult(result.ok ? { kind: 'status', text: `${name} deleted.` } : { kind: 'alert', text: result.message })
+      onResult(result.ok ? { kind: 'status', text: t('{name} deleted.', { name }) } : { kind: 'alert', text: t(result.message) })
     })
   }
 
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label={`Delete ${name}`} disabled={pending}>
-          <Trash2 aria-hidden="true" />
+        <Button variant="ghost" size="icon" aria-label={t('Delete {name}', { name })} loading={pending}>
+          {!pending && <Trash2 aria-hidden="true" />}
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Delete {name}?</AlertDialogTitle>
+          <AlertDialogTitle>{t('Delete {name}?', { name })}</AlertDialogTitle>
           <AlertDialogDescription>
-            This can&apos;t be undone. A category that still has products or subcategories can&apos;t be deleted.
+            {t("This can't be undone. A category that still has products or subcategories can't be deleted.")}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Keep category</AlertDialogCancel>
+          <AlertDialogCancel>{t('Keep category')}</AlertDialogCancel>
           <AlertDialogAction variant="destructive" onClick={remove}>
-            Delete
+            {t('Delete')}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

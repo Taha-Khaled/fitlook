@@ -7,7 +7,7 @@ namespace Store.Application.Orders.Requests;
 public sealed record GuestOrderRequest(
     string ShippingName,
     string ShippingPhone,
-    string City,
+    int? GovernorateId,
     string AddressLine,
     string? Notes,
     IReadOnlyList<GuestOrderItemRequest>? Items);

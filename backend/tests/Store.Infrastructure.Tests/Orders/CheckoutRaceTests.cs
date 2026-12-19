@@ -26,7 +26,7 @@ public class CheckoutRaceTests : IAsyncLifetime
     private const string RibbedTopWhiteS = "WTP-009-WHT-S"; // stock 20, price 300
     private const string CottonTeeBlackM = "MTS-001-BLK-M"; // stock 1
 
-    private static readonly PlaceOrderRequest Shipping = new("Demo Customer", "+201000000002", "Cairo", "12 Tahrir Street", null);
+    private static readonly PlaceOrderRequest Shipping = new("Demo Customer", "+201000000002", 1, "12 Tahrir Street", null);
 
     private readonly TestDatabase _db = new();
     private readonly FixedTimeProvider _time = new(Seeders.SeedTime);
@@ -128,7 +128,6 @@ public class CheckoutRaceTests : IAsyncLifetime
             new OrderNumberGenerator(context),
             new PlaceOrderRequestValidator(),
             new GuestOrderRequestValidator(),
-            Options.Create(new ShopOptions()),
             _time,
             NullLogger<CheckoutService>.Instance);
 

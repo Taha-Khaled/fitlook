@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { checkRange } from '@/lib/admin/dashboard/range'
+import { useT } from '@/lib/i18n/client'
 
 interface DateRangeFormProps {
   /** The page the form reloads with `?from=…&to=…`. */
@@ -20,6 +21,7 @@ interface DateRangeFormProps {
  * checks the API's rules first so a bad range is never requested; the server checks again.
  */
 export function DateRangeForm({ action, from, to, error }: Readonly<DateRangeFormProps>) {
+  const t = useT()
   const [problem, setProblem] = useState(error)
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -50,7 +52,7 @@ export function DateRangeForm({ action, from, to, error }: Readonly<DateRangeFor
         />
         {message && (
           <p id={`${id}-error`} className="text-sm text-destructive">
-            {message}
+            {t(message)}
           </p>
         )}
       </div>
@@ -58,11 +60,11 @@ export function DateRangeForm({ action, from, to, error }: Readonly<DateRangeFor
   }
 
   return (
-    <form action={action} method="get" onSubmit={onSubmit} noValidate className="flex flex-wrap items-start gap-3" aria-label="Date range">
-      {field('from', 'From', from)}
-      {field('to', 'To', to)}
+    <form action={action} method="get" onSubmit={onSubmit} noValidate className="flex flex-wrap items-start gap-3" aria-label={t('Date range')}>
+      {field('from', t('From'), from)}
+      {field('to', t('To'), to)}
       <Button type="submit" variant="outline" className="mt-6">
-        Show
+        {t('Show')}
       </Button>
     </form>
   )

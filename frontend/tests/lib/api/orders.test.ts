@@ -19,7 +19,7 @@ const API = 'http://api.test'
 const shipping = {
   shippingName: 'Demo Customer',
   shippingPhone: '+201000000002',
-  city: 'Cairo',
+  governorateId: 1,
   addressLine: '12 Tahrir Street',
 }
 

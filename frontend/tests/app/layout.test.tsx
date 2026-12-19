@@ -10,7 +10,7 @@ import { apiError, callCount } from '../msw/handlers'
 import { server } from '../msw/server'
 import { setServerCart } from '../msw/shopping'
 
-vi.mock('next/font/google', () => ({ Geist: () => ({ variable: 'font-geist-test' }) }))
+vi.mock('next/font/google', () => ({ Geist: () => ({ variable: 'font-geist-test' }), Cairo: () => ({ variable: 'font-cairo-test' }) }))
 let jar = createCookieJar()
 vi.mock('next/headers', () => ({ cookies: async () => jar }))
 vi.mock('@/lib/auth/actions', () => ({ logoutAction: vi.fn() }))
@@ -98,12 +98,12 @@ describe('root layout', () => {
     expect(callCount('GET /api/cart')).toBe(0)
   })
 
-  it('titles pages as "<page> | Fit Look"', () => {
-    expect(generateMetadata().title).toEqual({ default: 'Fit Look', template: '%s | Fit Look' })
+  it('titles pages as "<page> | Fit Look"', async () => {
+    expect((await generateMetadata()).title).toEqual({ default: 'Fit Look', template: '%s | Fit Look' })
   })
 
-  it('gives links a preview with the store name and share image', () => {
-    const metadata = generateMetadata()
+  it('gives links a preview with the store name and share image', async () => {
+    const metadata = await generateMetadata()
     expect(metadata.openGraph).toMatchObject({
       siteName: 'Fit Look',
       type: 'website',
@@ -113,9 +113,9 @@ describe('root layout', () => {
     expect(metadata.metadataBase).toBeUndefined()
   })
 
-  it('makes preview URLs absolute with SITE_URL', () => {
+  it('makes preview URLs absolute with SITE_URL', async () => {
     process.env.SITE_URL = 'https://fit-look.store/'
-    expect(generateMetadata().metadataBase).toEqual(new URL('https://fit-look.store'))
+    expect((await generateMetadata()).metadataBase).toEqual(new URL('https://fit-look.store'))
   })
 
   it('loads no Meta Pixel without META_PIXEL_ID', async () => {
@@ -128,5 +128,13 @@ describe('root layout', () => {
     process.env.META_PIXEL_ID = '123456789012345'
     const html = await renderLayout()
     expect(html).toContain('https://www.facebook.com/tr?id=123456789012345&amp;ev=PageView&amp;noscript=1')
+  })
+})
+
+describe('root layout in Arabic', () => {
+  it('renders right-to-left with lang="ar" when the locale cookie says so', async () => {
+    jar.set('locale', 'ar')
+    const html = await renderLayout()
+    expect(html).toMatch(/^<html lang="ar" dir="rtl"/)
   })
 })

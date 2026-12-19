@@ -82,7 +82,17 @@ function mergeEntry(variantId: number, requested: number): MergeAdjustment | nul
   return quantity < wanted ? { variantId, reason: 'quantityReduced', requestedQuantity: requested, quantity } : null
 }
 
+function governorateOf(body: Record<string, unknown>) {
+  return GOVERNORATES.find((g) => g.id === body.governorateId)
+}
+
+function unknownGovernorate() {
+  return apiError(400, 'validationFailed', 'Please check the highlighted fields.', { governorateId: ['Choose a governorate.'] })
+}
+
 function placeOrder(body: Record<string, unknown>) {
+  const governorate = governorateOf(body)
+  if (!governorate) return unknownGovernorate()
   if (state.cart.length === 0) return apiError(400, 'cartEmpty', 'The cart is empty.')
   const changed = state.cart.filter((l) => l.status !== 'available')
   if (changed.length > 0) {
@@ -96,7 +106,7 @@ function placeOrder(body: Record<string, unknown>) {
     orderNumber: `ORD-${id}`,
     shippingName: String(body.shippingName),
     shippingPhone: String(body.shippingPhone),
-    city: String(body.city),
+    city: governorate.nameEn,
     addressLine: String(body.addressLine),
     notes: typeof body.notes === 'string' ? body.notes : null,
     items: state.cart.map((l) => ({
@@ -109,8 +119,8 @@ function placeOrder(body: Record<string, unknown>) {
       lineTotal: l.lineTotal,
     })),
     subtotal: cart.subtotal,
-    shippingFee: cart.shippingFee,
-    total: cart.total,
+    shippingFee: governorate.shippingFee,
+    total: cart.subtotal + governorate.shippingFee,
   })
   state.orders.push(order)
   state.cart = []
@@ -122,6 +132,13 @@ function findOrder(id: unknown) {
 }
 
 const orderNotFound = () => apiError(404, 'orderNotFound', 'Order not found.')
+
+/** The checkout governorates in tests: Cairo 50, Giza 50, Red Sea 120. */
+export const GOVERNORATES = [
+  { id: 1, nameEn: 'Cairo', nameAr: 'القاهرة', shippingFee: 50 },
+  { id: 2, nameEn: 'Giza', nameAr: 'الجيزة', shippingFee: 50 },
+  { id: 23, nameEn: 'Red Sea', nameAr: 'البحر الأحمر', shippingFee: 120 },
+]
 
 export const shoppingHandlers = [
   http.get(api('/api/cart'), ({ request }) => {
@@ -170,14 +187,29 @@ export const shoppingHandlers = [
     return HttpResponse.json({ cart: cartOf(state.cart), adjustments })
   }),
 
-  http.get(api('/api/guest-orders/shipping'), () => {
-    count('GET /api/guest-orders/shipping')
-    return HttpResponse.json({ fee: 50 })
+  http.get(api('/api/governorates'), () => {
+    count('GET /api/governorates')
+    return HttpResponse.json(GOVERNORATES)
+  }),
+
+  http.get(api('/api/admin/governorates'), () => {
+    count('GET /api/admin/governorates')
+    return HttpResponse.json(GOVERNORATES)
+  }),
+
+  http.put(api('/api/admin/governorates/:id/shipping-fee'), async ({ params, request }) => {
+    count('PUT /api/admin/governorates/:id/shipping-fee')
+    const governorate = GOVERNORATES.find((g) => g.id === Number(params.id))
+    if (!governorate) return apiError(404, 'notFound', 'Governorate not found.')
+    const { shippingFee } = (await request.json()) as { shippingFee: number }
+    return HttpResponse.json({ ...governorate, shippingFee })
   }),
 
   http.post(api('/api/guest-orders'), async ({ request }) => {
     count('POST /api/guest-orders')
     const body = (await request.json()) as Record<string, unknown> & { items?: { variantId: number; quantity: number }[] }
+    const governorate = governorateOf(body)
+    if (!governorate) return unknownGovernorate()
     const items = (body.items ?? []).map(({ variantId, quantity }) => ({
       productVariantId: variantId,
       productName: 'Guest Item',
@@ -194,13 +226,13 @@ export const shoppingHandlers = [
       orderNumber: `ORD-${id}`,
       shippingName: String(body.shippingName),
       shippingPhone: String(body.shippingPhone),
-      city: String(body.city),
+      city: governorate.nameEn,
       addressLine: String(body.addressLine),
       notes: typeof body.notes === 'string' ? body.notes : null,
       items,
       subtotal,
-      shippingFee: 50,
-      total: subtotal + 50,
+      shippingFee: governorate.shippingFee,
+      total: subtotal + governorate.shippingFee,
     })
     state.orders.push(order)
     return HttpResponse.json(order, { status: 201 })

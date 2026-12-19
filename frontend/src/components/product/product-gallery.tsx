@@ -3,6 +3,7 @@
 import Image from 'next/image'
 import { useState } from 'react'
 import type { ProductImage } from '@/lib/api/types'
+import { useT } from '@/lib/i18n/client'
 import { GALLERY_SIZES, imageAlt, isPlaceholder, PLACEHOLDER_IMAGE } from '@/lib/images'
 import { cn } from '@/lib/utils'
 
@@ -23,6 +24,7 @@ function mainFirst(images: ProductImage[]): string[] {
  * starts again on the main image.
  */
 export function ProductGallery({ productName, colorName, images }: Readonly<ProductGalleryProps>) {
+  const t = useT()
   const sources = mainFirst(images)
   const [active, setActive] = useState(0)
   const src = sources[Math.min(active, sources.length - 1)]
@@ -42,12 +44,12 @@ export function ProductGallery({ productName, colorName, images }: Readonly<Prod
         />
       </div>
       {sources.length > 1 && (
-        <ul className="flex gap-2" aria-label="Product images">
+        <ul className="flex gap-2" aria-label={t('Product images')}>
           {sources.map((thumb, index) => (
             <li key={thumb}>
               <button
                 type="button"
-                aria-label={`Show image ${index + 1} of ${sources.length}`}
+                aria-label={t('Show image {index} of {count}', { index: index + 1, count: sources.length })}
                 aria-pressed={index === active}
                 onClick={() => setActive(index)}
                 className={cn(

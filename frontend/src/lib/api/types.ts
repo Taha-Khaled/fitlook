@@ -201,9 +201,18 @@ export interface OrderDetails {
 export interface PlaceOrderInput {
   shippingName: string
   shippingPhone: string
-  city: string
+  /** Sets the shipping fee; the order stores the governorate's English name as its city. */
+  governorateId: number
   addressLine: string
   notes?: string
+}
+
+/** An Egyptian governorate and its shipping fee (set by the admin). */
+export interface Governorate {
+  id: number
+  nameEn: string
+  nameAr: string
+  shippingFee: number
 }
 
 /** A guest order: shipping details (no email) and the browser cart's lines. */

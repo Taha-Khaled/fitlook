@@ -5,6 +5,7 @@ import { useState, useTransition } from 'react'
 import { Button } from '@/components/ui/button'
 import { type ActionResult, clearCartAction, removeCartItemAction, updateCartItemAction } from '@/lib/cart/actions'
 import type { CartLineView, CartView } from '@/lib/cart/cart-view'
+import { useT } from '@/lib/i18n/client'
 import { CartLines } from './cart-lines'
 import { CartSummary } from './cart-summary'
 import { ClearCartButton } from './clear-cart-button'
@@ -12,19 +13,20 @@ import { ClearCartButton } from './clear-cart-button'
 const CLEAR_KEY = 'clear'
 
 function CheckoutAction({ canCheckout }: Readonly<{ canCheckout: boolean }>) {
+  const t = useT()
   if (canCheckout) {
     return (
       <Button asChild size="lg" className="h-11">
-        <Link href="/checkout">Checkout</Link>
+        <Link href="/checkout">{t('Checkout')}</Link>
       </Button>
     )
   }
   return (
     <>
       <Button size="lg" className="h-11" disabled>
-        Checkout
+        {t('Checkout')}
       </Button>
-      <p className="text-sm text-muted-foreground">Update or remove the items marked above to check out.</p>
+      <p className="text-sm text-muted-foreground">{t('Update or remove the items marked above to check out.')}</p>
     </>
   )
 }
@@ -34,6 +36,7 @@ function CheckoutAction({ canCheckout }: Readonly<{ canCheckout: boolean }>) {
  * re-renders with the API's cart (research R5), so nothing here is computed in the browser.
  */
 export function CustomerCartView({ cart }: Readonly<{ cart: CartView }>) {
+  const t = useT()
   const [pending, startTransition] = useTransition()
   const [pendingKey, setPendingKey] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
@@ -62,15 +65,16 @@ export function CustomerCartView({ cart }: Readonly<{ cart: CartView }>) {
       <div className="flex flex-col gap-4">
         {message && (
           <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-            {message}
+            {t(message)}
           </p>
         )}
         <CartLines lines={cart.lines} onQuantityChange={changeQuantity} onRemove={remove} pendingKey={busyKey} />
         <div>
-          <ClearCartButton onConfirm={() => run(CLEAR_KEY, clearCartAction)} disabled={busyKey === CLEAR_KEY} />
+          <ClearCartButton onConfirm={() => run(CLEAR_KEY, clearCartAction)} disabled={busyKey === CLEAR_KEY} loading={busyKey === CLEAR_KEY} />
         </div>
       </div>
-      <CartSummary cart={cart}>
+      {/* Shipping depends on the governorate, chosen at checkout. */}
+      <CartSummary cart={{ subtotal: cart.subtotal, shipping: null }}>
         <CheckoutAction canCheckout={shipping?.canCheckout ?? false} />
       </CartSummary>
     </div>

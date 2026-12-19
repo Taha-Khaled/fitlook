@@ -3,10 +3,12 @@
 import { Store } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useT } from '@/lib/i18n/client'
 import { cn } from '@/lib/utils'
 
 interface AdminLink {
   href: string
+  /** English source text, translated when shown. */
   label: string
   /** Only the exact path is current (the dashboard would otherwise match every admin page). */
   exact?: boolean
@@ -17,6 +19,7 @@ const LINKS: readonly AdminLink[] = [
   { href: '/admin/products', label: 'Products' },
   { href: '/admin/categories', label: 'Categories' },
   { href: '/admin/orders', label: 'Orders' },
+  { href: '/admin/shipping', label: 'Shipping fees' },
 ]
 
 function isCurrent(pathname: string, link: AdminLink): boolean {
@@ -26,10 +29,11 @@ function isCurrent(pathname: string, link: AdminLink): boolean {
 
 /** The admin area's navigation (spec FR-002): a column on wide screens, a row that wraps on phones. */
 export function AdminNav() {
+  const t = useT()
   const pathname = usePathname() ?? ''
 
   return (
-    <nav aria-label="Admin" className="flex flex-col gap-3">
+    <nav aria-label={t('Admin')} className="flex flex-col gap-3">
       <ul className="flex flex-wrap gap-1 md:flex-col">
         {LINKS.map((link) => {
           const current = isCurrent(pathname, link)
@@ -43,7 +47,7 @@ export function AdminNav() {
                   current && 'bg-muted font-semibold',
                 )}
               >
-                {link.label}
+                {t(link.label)}
               </Link>
             </li>
           )
@@ -51,7 +55,7 @@ export function AdminNav() {
       </ul>
       <Link href="/" className="flex items-center gap-2 px-3 text-sm text-muted-foreground hover:text-foreground">
         <Store aria-hidden="true" className="size-4" />
-        View store
+        {t('View store')}
       </Link>
     </nav>
   )

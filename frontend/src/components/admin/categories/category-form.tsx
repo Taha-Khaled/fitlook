@@ -14,6 +14,7 @@ import { createCategoryAction } from '@/lib/admin/categories/actions'
 import { type CategoryCreateValues, categoryCreateSchema } from '@/lib/admin/categories/schema'
 import { childCategorySlug, slugify } from '@/lib/admin/slugify'
 import type { Lookups } from '@/lib/api/admin/types'
+import { useT } from '@/lib/i18n/client'
 
 type CategoryCreateOutput = z.output<typeof categoryCreateSchema>
 
@@ -28,12 +29,14 @@ const toParentId = (value: unknown) => (value === '' || value === null || value 
 
 /** The slug the API will make: `slugify(name)`, or `<parent slug>-<slugify(name)>` for a child (R10). */
 function SlugPreview({ name, parentSlug }: Readonly<{ name: string; parentSlug: string | undefined }>) {
+  const t = useT()
   const slug = parentSlug === undefined ? slugify(name) : childCategorySlug(parentSlug, name)
-  return <p className="text-sm text-muted-foreground">{slug ? `Slug: ${slug}` : 'The slug is made from the name.'}</p>
+  return <p className="text-sm text-muted-foreground">{slug ? t('Slug: {slug}', { slug }) : t('The slug is made from the name.')}</p>
 }
 
 /** A new top-level category, or a child under a top-level one (spec FR-024). */
 export function CategoryForm({ categories }: Readonly<CategoryFormProps>) {
+  const t = useT()
   const [formError, setFormError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
@@ -79,19 +82,19 @@ export function CategoryForm({ categories }: Readonly<CategoryFormProps>) {
   const onSubmit = (event: FormEvent<HTMLFormElement>) => handleSubmit(create)(event)
 
   return (
-    <form onSubmit={onSubmit} noValidate aria-label="New category" className="flex max-w-xl flex-col gap-4">
-      <FormError message={formError} />
-      {notice && <Notice kind="status">{notice}</Notice>}
-      <FormField id="category-name" label="Name" error={errors.name?.message} {...register('name')} />
+    <form onSubmit={onSubmit} noValidate aria-label={t('New category')} className="flex max-w-xl flex-col gap-4">
+      <FormError message={formError && t(formError)} />
+      {notice && <Notice kind="status">{t(notice)}</Notice>}
+      <FormField id="category-name" label={t('Name')} error={errors.name?.message && t(errors.name.message)} {...register('name')} />
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="category-parent">Parent</Label>
+        <Label htmlFor="category-parent">{t('Parent')}</Label>
         <NativeSelect
           id="category-parent"
           aria-invalid={errors.parentId ? true : undefined}
           aria-describedby={errors.parentId ? 'category-parent-error' : undefined}
           {...register('parentId', { setValueAs: toParentId })}
         >
-          <option value="">None</option>
+          <option value="">{t('None')}</option>
           {categories.map((category) => (
             <option key={category.id} value={category.id}>
               {category.name}
@@ -100,13 +103,13 @@ export function CategoryForm({ categories }: Readonly<CategoryFormProps>) {
         </NativeSelect>
         {errors.parentId && (
           <p id="category-parent-error" className="text-sm text-destructive">
-            {errors.parentId.message}
+            {errors.parentId.message && t(errors.parentId.message)}
           </p>
         )}
       </div>
       <SlugPreview name={name ?? ''} parentSlug={parentSlug} />
-      <Button type="submit" className="self-start" disabled={pending}>
-        Create category
+      <Button type="submit" className="self-start" loading={pending}>
+        {t('Create category')}
       </Button>
     </form>
   )

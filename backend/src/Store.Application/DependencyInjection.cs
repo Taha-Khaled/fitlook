@@ -31,6 +31,7 @@ public static class DependencyInjection
         services.AddScoped<AdminOrderService>();
         services.AddScoped<AdminCategoryService>();
         services.AddScoped<AdminDashboardService>();
+        services.AddScoped<Shipping.GovernorateService>();
 
         return services;
     }
