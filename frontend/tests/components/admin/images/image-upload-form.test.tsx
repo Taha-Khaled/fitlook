@@ -84,8 +84,8 @@ describe('ImageUploadForm', () => {
 
   it.each([
     ['no file', null, 'Choose an image to upload.'],
-    ['a text file named .jpg', fileOf('notes.jpg', 'text/plain'), 'Use a JPEG, PNG or WebP image of up to 5 MB.'],
-    ['an image over 5 MB', fileOf('big.png', 'image/png', MAX_IMAGE_BYTES + 1), 'Use a JPEG, PNG or WebP image of up to 5 MB.'],
+    ['a text file named .jpg', fileOf('notes.jpg', 'text/plain'), 'Use a JPEG, PNG or WebP image of up to 10 MB.'],
+    ['an image over 10 MB', fileOf('big.png', 'image/png', MAX_IMAGE_BYTES + 1), 'Use a JPEG, PNG or WebP image of up to 10 MB.'],
   ])('refuses %s in the browser and sends nothing (AC 5)', async (_, file, message) => {
     renderForm()
     await chooseAndSend(file)

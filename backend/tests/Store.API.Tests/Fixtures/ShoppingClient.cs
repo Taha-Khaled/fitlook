@@ -11,7 +11,7 @@ public static class ShoppingClient
     {
         shippingName = "Test Customer",
         shippingPhone = "+201000000000",
-        city = "Cairo",
+        governorateId = 1,
         addressLine = "12 Tahrir Street, Downtown",
         notes = (string?)null
     };

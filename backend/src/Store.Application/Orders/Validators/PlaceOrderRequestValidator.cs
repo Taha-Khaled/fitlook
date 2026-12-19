@@ -9,8 +9,7 @@ public sealed class PlaceOrderRequestValidator : AbstractValidator<PlaceOrderReq
 {
     public const int MinNameLength = 2;
     public const int MaxNameLength = 100;
-    public const int MinCityLength = 2;
-    public const int MaxCityLength = 100;
+    public const string ChooseGovernorateMessage = "Choose a governorate.";
     public const int MinAddressLength = 5;
     public const int MaxAddressLength = 300;
     public const int MaxNotesLength = 500;
@@ -27,9 +26,11 @@ public sealed class PlaceOrderRequestValidator : AbstractValidator<PlaceOrderReq
             .Must(PhoneNumbers.IsValid)
             .WithMessage(PhoneNumbers.InvalidMessage);
 
-        RuleFor(request => request.City)
-            .NotEmpty()
-            .Length(MinCityLength, MaxCityLength);
+        RuleFor(request => request.GovernorateId)
+            .NotNull()
+            .WithMessage(ChooseGovernorateMessage)
+            .GreaterThan(0)
+            .WithMessage(ChooseGovernorateMessage);
 
         RuleFor(request => request.AddressLine)
             .NotEmpty()

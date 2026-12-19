@@ -5,8 +5,8 @@ import { parseId } from '@/lib/admin/id'
 // quick message before sending; the upload route uses `parseUploadFields` on what it received.
 // The API stays the authority on the file's content (`invalidImage`).
 
-/** 5 MiB: the API's largest image. */
-export const MAX_IMAGE_BYTES = 5_242_880
+/** 10 MiB: the API's largest image. */
+export const MAX_IMAGE_BYTES = 10_485_760
 /** The largest request body the upload route reads: one image plus the form's own overhead. */
 export const MAX_UPLOAD_BYTES = MAX_IMAGE_BYTES + 65_536
 
@@ -16,7 +16,7 @@ export const IMAGE_EXTENSIONS: readonly string[] = ['.jpg', '.jpeg', '.png', '.w
 export const IMAGE_ACCEPT = [...IMAGE_TYPES, ...IMAGE_EXTENSIONS].join(',')
 
 export const CHOOSE_IMAGE_MESSAGE = 'Choose an image to upload.'
-export const IMAGE_FILE_MESSAGE = 'Use a JPEG, PNG or WebP image of up to 5 MB.'
+export const IMAGE_FILE_MESSAGE = 'Use a JPEG, PNG or WebP image of up to 10 MB.'
 export const IMAGE_COLOR_MESSAGE = "Choose one of the product's colors."
 const IS_MAIN_MESSAGE = 'Choose whether this image becomes the main one.'
 

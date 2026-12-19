@@ -100,7 +100,8 @@ public sealed class CustomerOrderService(
 
         foreach (var item in order.Items)
         {
-            item.ProductVariant.Restock(item.Quantity);
+            // A deleted product's stock is gone with it.
+            item.ProductVariant?.Restock(item.Quantity);
         }
 
         await db.SaveChangesAsync(cancellationToken);

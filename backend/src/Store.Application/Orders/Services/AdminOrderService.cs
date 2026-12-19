@@ -139,7 +139,8 @@ public sealed class AdminOrderService(
     {
         foreach (var item in order.Items)
         {
-            item.ProductVariant.Restock(item.Quantity);
+            // A deleted product's stock is gone with it.
+            item.ProductVariant?.Restock(item.Quantity);
         }
     }
 

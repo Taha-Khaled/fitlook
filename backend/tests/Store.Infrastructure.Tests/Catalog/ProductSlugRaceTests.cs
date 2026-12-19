@@ -68,6 +68,7 @@ public class ProductSlugRaceTests : IAsyncLifetime
             new SaveProductRequestValidator(),
             new SetProductStatusRequestValidator(),
             new AdminProductListQueryValidator(),
+            new NoFileStorage(),
             Options.Create(new ShopOptions()),
             _time,
             NullLogger<AdminProductService>.Instance);
@@ -110,4 +111,13 @@ public class ProductSlugRaceTests : IAsyncLifetime
                 ? throw new DbUpdateException("Simulated failure unrelated to the slug.")
                 : ValueTask.FromResult(result);
     }
+}
+
+/// <summary>Product create never touches files; a delete is not tested here.</summary>
+file sealed class NoFileStorage : Store.Application.Common.Storage.IFileStorage
+{
+    public Task<string> SaveAsync(Stream content, string extension, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException();
+
+    public Task DeleteAsync(string fileName, CancellationToken cancellationToken = default) => Task.CompletedTask;
 }
