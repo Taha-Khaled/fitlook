@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import { CHECK_FIELDS_MESSAGE, type AdminActionFailure, type AdminActionResult, type CodeMessages, invalidInput } from '@/lib/admin/action-result'
 import { apiFailure } from '@/lib/admin/api-failure'
-import { createProduct, setProductStatus, updateProduct } from '@/lib/api/admin/products'
+import { createProduct, deleteProduct, setProductStatus, updateProduct } from '@/lib/api/admin/products'
 import type { AdminProductDetails, ProductNotReadyDetails } from '@/lib/api/admin/types'
 import { GENERIC_ERROR_MESSAGE } from '@/lib/api/error-messages'
 import { isApiError } from '@/lib/api/errors'
@@ -61,6 +61,29 @@ export async function updateProductAction(productId: number, input: unknown): Pr
 
   revalidatePath('/', 'layout')
   return { ok: true }
+}
+
+const deleteSchema = z.object({ productId: idSchema })
+
+/**
+ * Deletes a product for good (variants, images and cart lines go with it; orders keep their lines)
+ * and goes back to the product list, which says so. A product already gone counts as deleted.
+ */
+export async function deleteProductAction(input: unknown): Promise<AdminActionFailure> {
+  const parsed = deleteSchema.safeParse(input)
+  if (!parsed.success) return { ok: false, message: GENERIC_ERROR_MESSAGE }
+  const { productId } = parsed.data
+
+  try {
+    await deleteProduct(productId)
+  } catch (error) {
+    if (!(isApiError(error) && error.code === 'productNotFound')) {
+      return apiFailure(error, editPath(productId), PRODUCT_MESSAGES, [])
+    }
+  }
+
+  revalidatePath('/', 'layout')
+  redirect('/admin/products?notice=deleted')
 }
 
 /** Activates or deactivates; activation of a product without variants or images names what is missing. */

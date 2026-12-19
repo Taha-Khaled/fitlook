@@ -33,10 +33,10 @@ function renderForm() {
 
 async function chooseAndSend(file: File | null, options: { color?: string; main?: boolean } = {}) {
   const u = user()
-  if (file) await u.upload(screen.getByLabelText('Image file'), file)
+  if (file) await u.upload(screen.getByLabelText('Image files'), file)
   if (options.color) await u.selectOptions(screen.getByLabelText('Color'), options.color)
-  if (options.main) await u.click(screen.getByLabelText('Make main'))
-  await u.click(screen.getByRole('button', { name: 'Upload image' }))
+  if (options.main) await u.click(screen.getByLabelText('Make the first one main'))
+  await u.click(screen.getByRole('button', { name: 'Upload images' }))
 }
 
 const sentForm = () => fetchMock.mock.calls[0][1]?.body as FormData
@@ -57,7 +57,7 @@ describe('ImageUploadForm', () => {
   it('offers only the product variant colors, "No color" first', () => {
     renderForm()
     expect([...(screen.getByLabelText('Color') as HTMLSelectElement).options].map((o) => o.text)).toEqual(['No color', 'Black', 'Navy'])
-    expect(screen.getByLabelText('Image file')).toHaveAttribute('accept', 'image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp')
+    expect(screen.getByLabelText('Image files')).toHaveAttribute('accept', 'image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp')
   })
 
   it('posts the file, color and main flag to the store route, then resets and refreshes (AC 4)', async () => {
@@ -71,7 +71,7 @@ describe('ImageUploadForm', () => {
     expect(onResult).toHaveBeenLastCalledWith({ kind: 'status', text: 'Image uploaded.' })
     expect(refresh).toHaveBeenCalled()
     expect(screen.getByLabelText('Color')).toHaveValue('')
-    expect(screen.getByLabelText('Make main')).not.toBeChecked()
+    expect(screen.getByLabelText('Make the first one main')).not.toBeChecked()
   })
 
   it('sends no color and no main flag by default', async () => {
@@ -90,7 +90,7 @@ describe('ImageUploadForm', () => {
     renderForm()
     await chooseAndSend(file)
     expect(screen.getByText(message)).toBeInTheDocument()
-    expect(screen.getByLabelText('Image file')).toHaveAccessibleDescription(message)
+    expect(screen.getByLabelText('Image files')).toHaveAccessibleDescription(message)
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
@@ -133,7 +133,7 @@ describe('ImageUploadForm', () => {
     renderForm()
     await chooseAndSend(png())
     expect(onResult).toHaveBeenLastCalledWith({ kind: 'alert', text: 'Something went wrong. Please try again.' })
-    expect(screen.getByRole('button', { name: 'Upload image' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Upload images' })).toBeEnabled()
   })
 
   it('sends one upload at a time', async () => {
@@ -141,13 +141,58 @@ describe('ImageUploadForm', () => {
     fetchMock.mockReturnValue(new Promise((resolve) => (finish = resolve)))
     renderForm()
     const u = user()
-    await u.upload(screen.getByLabelText('Image file'), png())
-    await u.click(screen.getByRole('button', { name: 'Upload image' }))
+    await u.upload(screen.getByLabelText('Image files'), png())
+    await u.click(screen.getByRole('button', { name: 'Upload images' }))
     expect(screen.getByRole('button', { name: 'Uploading…' })).toBeDisabled()
-    const form = screen.getByRole('form', { name: 'Upload an image' }) as HTMLFormElement
+    const form = screen.getByRole('form', { name: 'Upload images' }) as HTMLFormElement
     form.requestSubmit()
     expect(fetchMock).toHaveBeenCalledTimes(1)
     finish(json({ ok: true }))
-    expect(await screen.findByRole('button', { name: 'Upload image' })).toBeEnabled()
+    expect(await screen.findByRole('button', { name: 'Upload images' })).toBeEnabled()
+  })
+})
+
+describe('ImageUploadForm with several files', () => {
+  it('sends each image in turn with the same color, makes only the first main, and counts them', async () => {
+    fetchMock.mockImplementation(async () => json({ ok: true }))
+    renderForm()
+    const u = user()
+    await u.upload(screen.getByLabelText('Image files'), [fileOf('a.png', 'image/png'), fileOf('b.png', 'image/png'), fileOf('c.png', 'image/png')])
+    await u.selectOptions(screen.getByLabelText('Color'), 'Black')
+    await u.click(screen.getByLabelText('Make the first one main'))
+    await u.click(screen.getByRole('button', { name: 'Upload images' }))
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+    const forms = fetchMock.mock.calls.map((call) => call[1]?.body as FormData)
+    expect(forms.map((form) => (form.get('file') as File).name)).toEqual(['a.png', 'b.png', 'c.png'])
+    expect(forms.map((form) => form.get('colorId'))).toEqual(['1', '1', '1'])
+    expect(forms.map((form) => form.get('isMain'))).toEqual(['true', null, null])
+    expect(onResult).toHaveBeenLastCalledWith({ kind: 'status', text: '3 images uploaded.' })
+    expect(refresh).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps going after a failed image and names it', async () => {
+    fetchMock
+      .mockResolvedValueOnce(json({ ok: true }))
+      .mockResolvedValueOnce(json({ ok: false, message: 'Please check the highlighted fields.', fieldErrors: { file: 'This file is not a JPEG, PNG or WebP image.' } }, 400))
+      .mockResolvedValueOnce(json({ ok: true }))
+    renderForm()
+    const u = user()
+    await u.upload(screen.getByLabelText('Image files'), [fileOf('a.png', 'image/png'), fileOf('bad.png', 'image/png'), fileOf('c.png', 'image/png')])
+    await u.click(screen.getByRole('button', { name: 'Upload images' }))
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+    expect(onResult).toHaveBeenLastCalledWith({
+      kind: 'alert',
+      text: '2 of 3 images uploaded. Not uploaded: bad.png: This file is not a JPEG, PNG or WebP image.',
+    })
+    expect(refresh).toHaveBeenCalled()
+  })
+
+  it('refuses the whole batch in the browser when one file is not an image', async () => {
+    renderForm()
+    const u = user()
+    await u.upload(screen.getByLabelText('Image files'), [fileOf('a.png', 'image/png'), fileOf('notes.jpg', 'text/plain')])
+    await u.click(screen.getByRole('button', { name: 'Upload images' }))
+    expect(screen.getByText('Use a JPEG, PNG or WebP image of up to 10 MB.')).toBeInTheDocument()
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })

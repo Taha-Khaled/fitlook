@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { renameCategoryAction } from '@/lib/admin/categories/actions'
 import { categoryNameSchema } from '@/lib/admin/categories/schema'
+import { useT } from '@/lib/i18n/client'
 
 interface RenameCategoryProps {
   categoryId: number
@@ -16,6 +17,7 @@ interface RenameCategoryProps {
 
 /** Renames a category in place; the slug stays, and the form says so (spec FR-025). */
 export function RenameCategory({ categoryId, name, slug, onResult }: Readonly<RenameCategoryProps>) {
+  const t = useT()
   const [open, setOpen] = useState(false)
   const [value, setValue] = useState(name)
   const [error, setError] = useState<string | null>(null)
@@ -40,49 +42,49 @@ export function RenameCategory({ categoryId, name, slug, onResult }: Readonly<Re
     startTransition(async () => {
       const result = await renameCategoryAction({ categoryId, name: parsed.data })
       if (result.ok) {
-        onResult({ kind: 'status', text: result.notice ?? `Renamed to ${parsed.data}.` })
+        onResult({ kind: 'status', text: result.notice ? t(result.notice) : t('Renamed to {name}.', { name: parsed.data }) })
         setOpen(false)
         return
       }
       if (result.fieldErrors?.name) setError(result.fieldErrors.name)
-      else onResult({ kind: 'alert', text: result.message })
+      else onResult({ kind: 'alert', text: t(result.message) })
     })
   }
 
   if (!open) {
     return (
-      <Button variant="outline" size="sm" aria-label={`Rename ${name}`} onClick={() => setOpen(true)}>
-        Rename
+      <Button variant="outline" size="sm" aria-label={t('Rename {name}', { name })} onClick={() => setOpen(true)}>
+        {t('Rename')}
       </Button>
     )
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate aria-label={`Rename ${name}`} className="flex flex-col gap-1.5">
+    <form onSubmit={onSubmit} noValidate aria-label={t('Rename {name}', { name })} className="flex flex-col gap-1.5">
       <div className="flex flex-wrap items-center gap-2">
         <Input
           id={inputId}
           className="w-48"
-          aria-label={`New name for ${name}`}
+          aria-label={t('New name for {name}', { name })}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${inputId}-error ${inputId}-note` : `${inputId}-note`}
           value={value}
           onChange={(event) => setValue(event.target.value)}
         />
-        <Button type="submit" size="sm" disabled={pending}>
-          Save
+        <Button type="submit" size="sm" loading={pending}>
+          {t('Save')}
         </Button>
         <Button type="button" variant="ghost" size="sm" onClick={close}>
-          Cancel
+          {t('Cancel')}
         </Button>
       </div>
       {error && (
         <p id={`${inputId}-error`} role="alert" className="text-sm text-destructive">
-          {error}
+          {t(error)}
         </p>
       )}
       <p id={`${inputId}-note`} className="text-sm text-muted-foreground">
-        The slug stays {slug}.
+        {t('The slug stays {slug}.', { slug })}
       </p>
     </form>
   )

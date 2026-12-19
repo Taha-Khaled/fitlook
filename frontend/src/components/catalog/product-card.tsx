@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { Badge } from '@/components/ui/badge'
 import type { ProductSummary } from '@/lib/api/types'
 import { getConfig } from '@/lib/config'
+import type { Translate } from '@/lib/i18n/translate'
 import { CARD_SIZES, imageAlt, imageSrc, isPlaceholder } from '@/lib/images'
 import { Price } from './price'
 
@@ -10,9 +11,10 @@ interface ProductCardProps {
   product: ProductSummary
   /** Load the image early (first cards above the fold). */
   preload?: boolean
+  t: Translate
 }
 
-export function ProductCard({ product, preload = false }: Readonly<ProductCardProps>) {
+export function ProductCard({ product, preload = false, t }: Readonly<ProductCardProps>) {
   const src = imageSrc(product.mainImageUrl, getConfig().imagesBaseUrl)
   const colorNames = product.colors.map((color) => color.name).join(', ')
 
@@ -30,16 +32,16 @@ export function ProductCard({ product, preload = false }: Readonly<ProductCardPr
             className="object-cover transition-transform duration-300 group-hover:scale-105"
           />
           {!product.inStock && (
-            <Badge variant="secondary" className="absolute top-2 left-2">
-              Out of stock
+            <Badge variant="secondary" className="absolute top-2 start-2">
+              {t('Out of stock')}
             </Badge>
           )}
         </div>
         <h3 className="text-sm font-medium">{product.name}</h3>
       </Link>
-      <Price price={product.price} compareAtPrice={product.compareAtPrice} className="text-sm" />
+      <Price price={product.price} compareAtPrice={product.compareAtPrice} className="text-sm" t={t} />
       {product.colors.length > 0 && (
-        <ul className="flex gap-1.5" aria-label={`Colors: ${colorNames}`}>
+        <ul className="flex gap-1.5" aria-label={t('Colors: {names}', { names: colorNames })}>
           {product.colors.map((color) => (
             <li
               key={color.name}

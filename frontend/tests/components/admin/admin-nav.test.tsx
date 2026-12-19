@@ -25,6 +25,7 @@ describe('AdminNav', () => {
       ['Products', '/admin/products'],
       ['Categories', '/admin/categories'],
       ['Orders', '/admin/orders'],
+      ['Shipping fees', '/admin/shipping'],
       ['View store', '/'],
     ])
   })

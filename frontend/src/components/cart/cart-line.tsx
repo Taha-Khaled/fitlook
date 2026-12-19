@@ -8,6 +8,8 @@ import type { CartLineStatus } from '@/lib/api/types'
 import type { CartLineView } from '@/lib/cart/cart-view'
 import { formatMoney } from '@/lib/format/money'
 import { imageAlt, isPlaceholder } from '@/lib/images'
+import { useT } from '@/lib/i18n/client'
+import type { Translate } from '@/lib/i18n/translate'
 
 export interface CartLineProps {
   line: CartLineView
@@ -18,16 +20,14 @@ export interface CartLineProps {
   pending?: boolean
 }
 
-const UNAVAILABLE_NAME = 'Unavailable item'
-
-function statusMessage(status: CartLineStatus, maxQuantity: number): string | null {
+function statusMessage(status: CartLineStatus, maxQuantity: number, t: Translate): string | null {
   switch (status) {
     case 'quantityReduced':
-      return `Only ${maxQuantity} left — lower the quantity.`
+      return t('Only {count} left — lower the quantity.', { count: maxQuantity })
     case 'outOfStock':
-      return 'This item is out of stock.'
+      return t('This item is out of stock.')
     case 'unavailable':
-      return 'This item is no longer available.'
+      return t('This item is no longer available.')
     default:
       return null
   }
@@ -47,18 +47,19 @@ function ProductName({ line, name }: Readonly<{ line: CartLineView; name: string
   )
 }
 
-function QuantityStepper({ line, name, onChange, pending }: Readonly<{
+function QuantityStepper({ line, name, onChange, pending, t }: Readonly<{
   line: CartLineView
   name: string
   onChange: (quantity: number) => void
   pending: boolean
+  t: Translate
 }>) {
   return (
-    <div className="flex items-center gap-2" role="group" aria-label={`Quantity of ${name}`}>
+    <div className="flex items-center gap-2" role="group" aria-label={t('Quantity of {name}', { name })}>
       <Button
         variant="outline"
         size="icon"
-        aria-label={`Decrease quantity of ${name}`}
+        aria-label={t('Decrease quantity of {name}', { name })}
         disabled={pending || line.quantity <= 1}
         onClick={() => onChange(line.quantity - 1)}
       >
@@ -70,7 +71,7 @@ function QuantityStepper({ line, name, onChange, pending }: Readonly<{
       <Button
         variant="outline"
         size="icon"
-        aria-label={`Increase quantity of ${name}`}
+        aria-label={t('Increase quantity of {name}', { name })}
         // A reduced line sits above its maximum: it can only go down (tasks.md T010).
         disabled={pending || line.quantity >= line.maxQuantity}
         onClick={() => onChange(line.quantity + 1)}
@@ -83,8 +84,9 @@ function QuantityStepper({ line, name, onChange, pending }: Readonly<{
 
 /** One cart line, shared by the guest and customer carts (research R3). */
 export function CartLine({ line, onQuantityChange, onRemove, pending = false }: Readonly<CartLineProps>) {
-  const name = line.productName ?? UNAVAILABLE_NAME
-  const message = statusMessage(line.status, line.maxQuantity)
+  const t = useT()
+  const name = line.productName ?? t('Unavailable item')
+  const message = statusMessage(line.status, line.maxQuantity, t)
   const details = [line.colorName, line.sizeName].filter(Boolean).join(' / ')
 
   return (
@@ -114,13 +116,13 @@ export function CartLine({ line, onQuantityChange, onRemove, pending = false }: 
 
         <div className="flex flex-wrap items-center gap-3">
           {onQuantityChange && canChangeQuantity(line.status) && (
-            <QuantityStepper line={line} name={name} onChange={onQuantityChange} pending={pending} />
+            <QuantityStepper line={line} name={name} onChange={onQuantityChange} pending={pending} t={t} />
           )}
-          {!onQuantityChange && <span className="text-sm text-muted-foreground">Quantity: {line.quantity}</span>}
+          {!onQuantityChange && <span className="text-sm text-muted-foreground">{t('Quantity: {quantity}', { quantity: line.quantity })}</span>}
           {onRemove && (
-            <Button variant="ghost" size="sm" disabled={pending} onClick={onRemove} aria-label={`Remove ${name}`}>
+            <Button variant="ghost" size="sm" disabled={pending} onClick={onRemove} aria-label={t('Remove {name}', { name })}>
               <Trash2 aria-hidden="true" />
-              Remove
+              {t('Remove')}
             </Button>
           )}
         </div>

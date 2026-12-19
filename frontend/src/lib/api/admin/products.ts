@@ -54,3 +54,8 @@ export function setProductStatus(id: number, active: boolean): Promise<AdminProd
     auth: true,
   })
 }
+
+/** Deletes the product for good; its orders keep their lines. 404 `productNotFound` when it is already gone. */
+export async function deleteProduct(id: number): Promise<void> {
+  await apiFetch<void>(`/api/admin/products/${id}`, { method: 'DELETE', auth: true })
+}

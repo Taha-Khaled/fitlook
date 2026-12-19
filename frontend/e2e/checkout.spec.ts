@@ -17,7 +17,7 @@ import {
 
 async function fillShipping(page: Page, phone = '+201001234567') {
   await page.getByLabel('Phone').fill(phone)
-  await page.getByLabel('City').fill('Cairo')
+  await page.getByLabel('Governorate').selectOption('Cairo')
   await page.getByLabel('Address').fill('12 Tahrir Street, Downtown')
 }
 
@@ -43,10 +43,10 @@ test('a visitor orders without an account or email: confirmation, then an empty 
   await page.goto('/checkout')
   await expect(page).toHaveURL('/checkout')
   await expect(page.getByText('Basic Ribbed Top')).toBeVisible()
-  await expect(summaryValue(page, 'Total')).toHaveText(/EGP.650\.00/)
   await page.getByLabel('Full name').fill('Guest Buyer')
   await page.getByLabel('Phone').fill('01012345678')
-  await page.getByLabel('City').fill('Cairo')
+  await page.getByLabel('Governorate').selectOption('Cairo')
+  await expect(summaryValue(page, 'Total')).toHaveText(/EGP.650\.00/)
   await page.getByLabel('Address').fill('12 Tahrir Street')
   await page.getByRole('button', { name: 'Place order' }).click()
 
@@ -115,7 +115,7 @@ test('a line that became unavailable before checkout is listed and no order is c
   await expect(changed).toContainText('Linen Summer Shirt (Beige / M) — out of stock')
   await expect(changed.getByRole('link', { name: 'Review your cart' })).toHaveAttribute('href', '/cart')
   await expect(page).toHaveURL('/checkout')
-  await expect(page.getByLabel('City')).toHaveValue('Cairo')
+  await expect(page.getByLabel('Governorate')).toHaveValue('1')
   await expect(cartLink(page)).toHaveAccessibleName('Cart, 1 item')
   expect(await orderCount(credentials)).toBe(0)
 })
@@ -132,11 +132,22 @@ test('invalid shipping details are shown on their fields and nothing is sent (US
   await addToCart(page, 'basic-ribbed-top', 'White', 'S')
   await page.goto('/checkout')
   await fillShipping(page, '0100abc')
-  await page.getByLabel('City').fill('')
+  await page.getByLabel('Governorate').selectOption('')
   await placeOrder(page).click()
 
   await expect(page.getByLabel('Phone')).toHaveAccessibleDescription('Use digits only, with an optional leading +.')
-  await expect(page.getByLabel('City')).toHaveAccessibleDescription('City is required.')
+  await expect(page.getByLabel('Governorate')).toHaveAccessibleDescription('Choose a governorate.')
   await expect(page).toHaveURL('/checkout')
   expect(await orderCount(credentials)).toBe(0)
+})
+
+test('Order now adds the item and opens checkout with it', async ({ page }) => {
+  await page.goto('/products/basic-ribbed-top')
+  await page.getByRole('group', { name: /^Color/ }).locator('label', { hasText: 'White' }).click()
+  await page.getByRole('group', { name: 'Size' }).locator('label', { hasText: /^S$/ }).click()
+  await page.getByRole('button', { name: 'Order now' }).click()
+
+  await expect(page).toHaveURL('/checkout')
+  await expect(page.getByText('Basic Ribbed Top')).toBeVisible()
+  await expect(cartLink(page)).toHaveAccessibleName('Cart, 1 item')
 })

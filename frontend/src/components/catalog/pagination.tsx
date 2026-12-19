@@ -1,8 +1,11 @@
+'use client'
+
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { productsHref, type ProductListQuery, updateQuery } from '@/lib/catalog/product-query'
+import { useT } from '@/lib/i18n/client'
 
 interface PaginationProps {
   query: ProductListQuery
@@ -11,23 +14,22 @@ interface PaginationProps {
 
 /** Previous / next links that keep every filter in the URL. Hidden when there is one page. */
 export function Pagination({ query, totalPages }: Readonly<PaginationProps>) {
+  const t = useT()
   if (totalPages <= 1) return null
 
   const hasPrevious = query.page > 1
   const hasNext = query.page < totalPages
 
   return (
-    <nav aria-label="Pagination" className="flex items-center justify-center gap-3">
-      <PageLink query={query} page={query.page - 1} enabled={hasPrevious} label="Previous page">
-        <ChevronLeft aria-hidden="true" />
-        Previous
+    <nav aria-label={t('Pagination')} className="flex items-center justify-center gap-3">
+      <PageLink query={query} page={query.page - 1} enabled={hasPrevious} label={t('Previous page')}>
+        <ChevronLeft aria-hidden="true" className="rtl:rotate-180" />
+        {t('Previous')}
       </PageLink>
-      <p className="text-sm text-muted-foreground">
-        Page {query.page} of {totalPages}
-      </p>
-      <PageLink query={query} page={query.page + 1} enabled={hasNext} label="Next page">
-        Next
-        <ChevronRight aria-hidden="true" />
+      <p className="text-sm text-muted-foreground">{t('Page {page} of {total}', { page: query.page, total: totalPages })}</p>
+      <PageLink query={query} page={query.page + 1} enabled={hasNext} label={t('Next page')}>
+        {t('Next')}
+        <ChevronRight aria-hidden="true" className="rtl:rotate-180" />
       </PageLink>
     </nav>
   )

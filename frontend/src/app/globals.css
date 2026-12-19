@@ -127,3 +127,8 @@
     @apply font-sans;
     }
 }
+/* Arabic: Cairo for Arabic letters, Geist still for Latin ones it covers. */
+html:lang(ar) body,
+html:lang(ar) .font-sans {
+    font-family: var(--font-arabic), var(--font-sans), sans-serif;
+}

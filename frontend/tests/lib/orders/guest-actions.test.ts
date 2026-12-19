@@ -15,7 +15,7 @@ const API = 'http://api.test'
 const shipping = {
   shippingName: ' Guest Buyer ',
   shippingPhone: '+201000000002',
-  city: 'Cairo',
+  governorateId: '1',
   addressLine: '12 Tahrir Street',
   notes: '',
 }
@@ -37,7 +37,7 @@ describe('placeGuestOrderAction', () => {
     expect(sent).toEqual({
       shippingName: 'Guest Buyer',
       shippingPhone: '+201000000002',
-      city: 'Cairo',
+      governorateId: 1,
       addressLine: '12 Tahrir Street',
       items: [{ variantId: RIBBED_TOP_WHITE_S, quantity: 2 }],
     })
@@ -47,8 +47,8 @@ describe('placeGuestOrderAction', () => {
   })
 
   it('checks the shipping details before calling the API', async () => {
-    const result = await placeGuestOrderAction({ shipping: { ...shipping, city: '' }, lines })
-    expect(result).toMatchObject({ ok: false, fieldErrors: { city: expect.any(String) } })
+    const result = await placeGuestOrderAction({ shipping: { ...shipping, governorateId: '' }, lines })
+    expect(result).toMatchObject({ ok: false, fieldErrors: { governorateId: expect.any(String) } })
     expect(callCount('POST /api/guest-orders')).toBe(0)
   })
 

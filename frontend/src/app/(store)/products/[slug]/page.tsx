@@ -12,6 +12,7 @@ import type { ProductDetails } from '@/lib/api/types'
 import { getSession } from '@/lib/auth/session'
 import { categoryHref } from '@/lib/catalog/product-query'
 import { getConfig } from '@/lib/config'
+import { getT } from '@/lib/i18n/server'
 import { withAbsoluteImageUrls } from '@/lib/images'
 import { imageSrc } from '@/lib/images'
 import { metaDescription, productShareMetadata } from '@/lib/seo'
@@ -54,13 +55,13 @@ async function cartMode(): Promise<CartMode> {
 }
 
 export default async function ProductPage({ params }: Readonly<ProductPageProps>) {
-  const [product, mode] = await Promise.all([params.then(({ slug }) => loadProduct(slug)), cartMode()])
+  const [product, mode, t] = await Promise.all([params.then(({ slug }) => loadProduct(slug)), cartMode(), getT()])
   const { category } = product
 
   return (
     <ProductView product={withAbsoluteImageUrls(product, getConfig().imagesBaseUrl)} cartMode={mode}>
       <div className="flex flex-col gap-3">
-        <nav aria-label="Breadcrumb" className="text-sm text-muted-foreground">
+        <nav aria-label={t('Breadcrumb')} className="text-sm text-muted-foreground">
           <span>{category.parentName}</span>
           <span aria-hidden="true"> / </span>
           <Link href={categoryHref(category.slug)} className="hover:text-foreground hover:underline">
@@ -68,7 +69,7 @@ export default async function ProductPage({ params }: Readonly<ProductPageProps>
           </Link>
         </nav>
         <h1 className="text-2xl font-semibold sm:text-3xl">{product.name}</h1>
-        <Price price={product.price} compareAtPrice={product.compareAtPrice} className="text-xl" />
+        <Price price={product.price} compareAtPrice={product.compareAtPrice} className="text-xl" t={t} />
         <p className="whitespace-pre-line text-muted-foreground">{product.description}</p>
         <TrackMetaEvent
           event="ViewContent"

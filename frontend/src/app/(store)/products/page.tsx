@@ -15,10 +15,15 @@ import {
   toApiParams,
   updateQuery,
 } from '@/lib/catalog/product-query'
+import { getT } from '@/lib/i18n/server'
+import type { Translate } from '@/lib/i18n/translate'
 
-export const metadata: Metadata = {
-  title: 'Products',
-  description: 'Browse clothes and shoes by category, color, size and price.',
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT()
+  return {
+    title: t('Products'),
+    description: t('Browse clothes and shoes by category, color, size and price.'),
+  }
 }
 
 interface ProductsPageProps {
@@ -41,17 +46,17 @@ async function loadListing(query: ProductListQuery): Promise<Listing> {
   }
 }
 
-function resultCount(total: number): string {
-  return total === 1 ? '1 product' : `${total} products`
+function resultCount(t: Translate, total: number): string {
+  return total === 1 ? t('1 product') : t('{count} products', { count: total })
 }
 
-function EmptyListing({ query, totalCount }: Readonly<{ query: ProductListQuery; totalCount: number }>) {
+function EmptyListing({ query, totalCount, t }: Readonly<{ query: ProductListQuery; totalCount: number; t: Translate }>) {
   if (totalCount > 0) {
     return (
       <EmptyResults
-        message="This page is past the end of the results."
+        message={t('This page is past the end of the results.')}
         actionHref={productsHref(updateQuery(query, { page: 1 }))}
-        actionLabel="Back to page 1"
+        actionLabel={t('Back to page 1')}
       />
     )
   }
@@ -60,15 +65,15 @@ function EmptyListing({ query, totalCount }: Readonly<{ query: ProductListQuery;
 
 export default async function ProductsPage({ searchParams }: Readonly<ProductsPageProps>) {
   const query = parseProductQuery(await searchParams)
-  const { products, filters } = await loadListing(query)
+  const [{ products, filters }, t] = await Promise.all([loadListing(query), getT()])
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">{query.search ? `Results for “${query.search}”` : 'Products'}</h1>
+          <h1 className="text-2xl font-semibold">{query.search ? t('Results for “{search}”', { search: query.search }) : t('Products')}</h1>
           <p className="text-sm text-muted-foreground" role="status">
-            {resultCount(products.totalCount)}
+            {resultCount(t, products.totalCount)}
           </p>
         </div>
         <SortSelect query={query} />
@@ -79,11 +84,11 @@ export default async function ProductsPage({ searchParams }: Readonly<ProductsPa
         <div className="flex flex-col gap-8">
           {products.items.length > 0 ? (
             <>
-              <ProductGrid products={products.items} />
+              <ProductGrid products={products.items} t={t} />
               <Pagination query={query} totalPages={products.totalPages} />
             </>
           ) : (
-            <EmptyListing query={query} totalCount={products.totalCount} />
+            <EmptyListing query={query} totalCount={products.totalCount} t={t} />
           )}
         </div>
       </div>

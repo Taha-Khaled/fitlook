@@ -1,6 +1,7 @@
 'use client'
 
 import type { CartLineView } from '@/lib/cart/cart-view'
+import { useT } from '@/lib/i18n/client'
 import { CartLine } from './cart-line'
 
 interface CartLinesProps {
@@ -13,8 +14,9 @@ interface CartLinesProps {
 }
 
 export function CartLines({ lines, onQuantityChange, onRemove, pendingKey = null }: Readonly<CartLinesProps>) {
+  const t = useT()
   return (
-    <ul aria-label="Cart items" className="flex flex-col">
+    <ul aria-label={t('Cart items')} className="flex flex-col">
       {lines.map((line) => (
         <CartLine
           key={line.key}

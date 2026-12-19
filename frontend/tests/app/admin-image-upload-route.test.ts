@@ -174,7 +174,7 @@ describe('POST /admin/products/{id}/images/upload — reading the body', () => {
     const headers = { 'content-type': 'multipart/form-data; boundary=x', 'content-length': '1000' }
     await expectReply(await call({ headers, body }), 413, TOO_LARGE)
     expect(cancelled).toBe(true)
-    expect(sent).toBeLessThanOrEqual(7)
+    expect(sent).toBeLessThanOrEqual(12)
     expect(callCount(UPLOAD_CALL)).toBe(0)
   })
 

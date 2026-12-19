@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { http } from 'msw'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import CartPage, { metadata } from '@/app/(store)/cart/page'
+import CartPage, { generateMetadata } from '@/app/(store)/cart/page'
 import { writeSession } from '@/lib/auth/cookies'
 import { addToGuestCart, clearGuestCart } from '@/lib/cart/guest-cart-store'
 import { adminUser, authResponse, customerUser } from '../fixtures/auth'
@@ -27,7 +27,7 @@ beforeEach(() => {
 
 describe('cart page', () => {
   it('is titled "Your cart"', async () => {
-    expect(metadata.title).toBe('Your cart')
+    expect((await generateMetadata()).title).toBe('Your cart')
     render(await page())
     expect(screen.getByRole('heading', { level: 1, name: 'Your cart' })).toBeInTheDocument()
   })
@@ -60,8 +60,8 @@ describe('cart page', () => {
     expect(screen.getByRole('link', { name: 'Basic Ribbed Top' })).toBeInTheDocument()
     expect(screen.queryByText('Classic Cotton T-Shirt')).not.toBeInTheDocument()
     expect(valueOf('Subtotal')).toHaveTextContent(/EGP.600\.00/)
-    expect(valueOf('Shipping')).toHaveTextContent(/EGP.50\.00/)
-    expect(valueOf('Total')).toHaveTextContent(/EGP.650\.00/)
+    // Shipping depends on the governorate, chosen at checkout.
+    expect(screen.getByText('Shipping is added at checkout.')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Checkout' })).toHaveAttribute('href', '/checkout')
     expect(screen.getByRole('button', { name: 'Remove Basic Ribbed Top' })).toBeInTheDocument()
   })

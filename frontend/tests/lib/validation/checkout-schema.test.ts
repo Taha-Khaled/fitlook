@@ -4,7 +4,7 @@ import { checkoutSchema, toPlaceOrderInput } from '@/lib/validation/checkout-sch
 const valid = {
   shippingName: 'Demo Customer',
   shippingPhone: '+201000000002',
-  city: 'Cairo',
+  governorateId: '1',
   addressLine: '12 Tahrir Street',
   notes: '',
 }
@@ -15,8 +15,8 @@ function errorFor(input: Record<string, unknown>, field: string): string | undef
 }
 
 describe('checkoutSchema (003 FR-014)', () => {
-  it('accepts valid details and trims every field', () => {
-    const result = checkoutSchema.parse({ ...valid, shippingName: '  Demo Customer ', city: ' Cairo ', notes: '  Ring twice ' })
+  it('accepts valid details and trims every text field', () => {
+    const result = checkoutSchema.parse({ ...valid, shippingName: '  Demo Customer ', notes: '  Ring twice ' })
     expect(result).toEqual({ ...valid, notes: 'Ring twice' })
   })
 
@@ -27,9 +27,9 @@ describe('checkoutSchema (003 FR-014)', () => {
     ['shippingPhone', '', 'Phone is required.'],
     ['shippingPhone', '0100abc', 'Use digits only, with an optional leading +.'],
     ['shippingPhone', '1'.repeat(21), 'Phone must be at most 20 characters.'],
-    ['city', '   ', 'City is required.'],
-    ['city', 'C', 'City must be at least 2 characters.'],
-    ['city', 'c'.repeat(101), 'City must be at most 100 characters.'],
+    ['governorateId', '', 'Choose a governorate.'],
+    ['governorateId', '0', 'Choose a governorate.'],
+    ['governorateId', 'cairo', 'Choose a governorate.'],
     ['addressLine', 'Main', 'Address must be at least 5 characters.'],
     ['addressLine', 'a'.repeat(301), 'Address must be at most 300 characters.'],
     ['notes', 'n'.repeat(501), 'Notes must be at most 500 characters.'],
@@ -39,7 +39,7 @@ describe('checkoutSchema (003 FR-014)', () => {
 
   it.each([
     ['shippingName', 'a'.repeat(100)],
-    ['city', 'Go'],
+    ['governorateId', '27'],
     ['addressLine', '12 St'],
     ['notes', 'n'.repeat(500)],
     ['shippingPhone', '01000000002'],
@@ -49,11 +49,11 @@ describe('checkoutSchema (003 FR-014)', () => {
 })
 
 describe('toPlaceOrderInput', () => {
-  it('leaves empty notes out of the API body', () => {
+  it('sends the governorate as a number and leaves empty notes out of the API body', () => {
     expect(toPlaceOrderInput(valid)).toEqual({
       shippingName: 'Demo Customer',
       shippingPhone: '+201000000002',
-      city: 'Cairo',
+      governorateId: 1,
       addressLine: '12 Tahrir Street',
     })
   })

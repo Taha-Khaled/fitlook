@@ -1,7 +1,9 @@
+import { ArrowLeft } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ImageGrid } from '@/components/admin/images/image-grid'
+import { DeleteProductButton } from '@/components/admin/products/delete-product-button'
 import { ProductForm } from '@/components/admin/products/product-form'
 import { StatusPanel } from '@/components/admin/products/status-panel'
 import { VariantsTable } from '@/components/admin/variants/variants-table'
@@ -11,9 +13,12 @@ import { getLookups } from '@/lib/api/admin/lookups'
 import { getAdminProduct } from '@/lib/api/admin/products'
 import type { AdminProductDetails } from '@/lib/api/admin/types'
 import { getConfig } from '@/lib/config'
+import { getT } from '@/lib/i18n/server'
 import { imageAlt, imageSrc } from '@/lib/images'
 
-export const metadata: Metadata = { title: 'Edit product' }
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT())('Edit product') }
+}
 
 interface EditProductPageProps {
   params: Promise<{ id: string }>
@@ -49,13 +54,17 @@ export default async function EditProductPage({ params }: Readonly<EditProductPa
   const id = parseId(rawId)
   if (id === null) notFound()
   const path = `/admin/products/${id}`
-  const [product, lookups] = await loadAdminPage(path, () => Promise.all([getAdminProduct(id), getLookups()]))
+  const [[product, lookups], t] = await Promise.all([
+    loadAdminPage(path, () => Promise.all([getAdminProduct(id), getLookups()])),
+    getT(),
+  ])
   if (!product) notFound()
 
   return (
     <section className="flex flex-col gap-6">
-      <Link href="/admin/products" className="text-sm text-muted-foreground hover:underline">
-        ← Products
+      <Link href="/admin/products" className="flex items-center gap-1 self-start text-sm text-muted-foreground hover:underline">
+        <ArrowLeft aria-hidden="true" className="size-4 rtl:rotate-180" />
+        {t('Products')}
       </Link>
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold">{product.name}</h1>
@@ -66,12 +75,19 @@ export default async function EditProductPage({ params }: Readonly<EditProductPa
       <StatusPanel productId={product.id} productName={product.name} isActive={product.isActive} />
       <section aria-labelledby="product-details" className="flex flex-col gap-4">
         <h2 id="product-details" className="text-lg font-semibold">
-          Details
+          {t('Details')}
         </h2>
         <ProductForm categories={lookups.categories} product={{ id: product.id, values: formValues(product) }} />
       </section>
       <VariantsTable productId={product.id} variants={product.variants} colors={lookups.colors} sizes={lookups.sizes} />
       <ImageGrid productId={product.id} images={gridImages(product, getConfig().imagesBaseUrl)} colors={variantColors(product)} />
+      <section aria-labelledby="danger-zone" className="flex flex-col gap-3 rounded-lg border border-destructive/40 p-4">
+        <h2 id="danger-zone" className="text-lg font-semibold">
+          {t('Delete product')}
+        </h2>
+        <p className="text-sm text-muted-foreground">{t('Deleting is for good. To hide a product for now, deactivate it instead.')}</p>
+        <DeleteProductButton productId={product.id} productName={product.name} />
+      </section>
     </section>
   )
 }

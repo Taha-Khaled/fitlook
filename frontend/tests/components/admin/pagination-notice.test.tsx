@@ -2,17 +2,19 @@ import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { Notice } from '@/components/admin/notice'
 import { AdminPagination } from '@/components/admin/pagination'
+import { translatorFor } from '@/lib/i18n/translate'
 
 const hrefFor = (page: number) => `/admin/orders?status=Pending&page=${page}`
+const t = translatorFor('en')
 
 describe('AdminPagination', () => {
   it('is hidden for a single page', () => {
-    const { container } = render(<AdminPagination page={1} totalPages={1} hrefFor={hrefFor} />)
+    const { container } = render(<AdminPagination t={t} page={1} totalPages={1} hrefFor={hrefFor} />)
     expect(container).toBeEmptyDOMElement()
   })
 
   it('links only forward from the first page, keeping the other filters', () => {
-    render(<AdminPagination page={1} totalPages={3} hrefFor={hrefFor} />)
+    render(<AdminPagination t={t} page={1} totalPages={3} hrefFor={hrefFor} />)
     const nav = screen.getByRole('navigation', { name: 'Pagination' })
     expect(nav).toHaveTextContent('Page 1 of 3')
     expect(within(nav).queryByRole('link', { name: /Previous/ })).not.toBeInTheDocument()
@@ -20,7 +22,7 @@ describe('AdminPagination', () => {
   })
 
   it('links only back from the last page', () => {
-    render(<AdminPagination page={3} totalPages={3} hrefFor={hrefFor} />)
+    render(<AdminPagination t={t} page={3} totalPages={3} hrefFor={hrefFor} />)
     const nav = screen.getByRole('navigation', { name: 'Pagination' })
     expect(within(nav).getByRole('link', { name: /Previous/ })).toHaveAttribute('href', '/admin/orders?status=Pending&page=2')
     expect(within(nav).queryByRole('link', { name: /Next/ })).not.toBeInTheDocument()
