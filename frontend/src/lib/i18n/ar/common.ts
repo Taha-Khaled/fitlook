@@ -54,7 +54,7 @@ export const commonArabic: Record<string, string> = {
   'Please log in to continue.': 'سجل دخولك علشان تكمل.',
   'Your session has ended. Please log in again.': 'الجلسة خلصت، سجل دخولك تاني.',
   "You don't have access to this page.": 'مش مسموحلك تفتح الصفحة دي.',
-  "We couldn't find what you were looking for.": 'ملقيناش اللي بتدور عليه.',
+  "We couldn't find what you were looking for.": 'ملقيناش اللي بتبحث عنه.',
   "We couldn't find that category.": 'ملقيناش القسم ده.',
   "We couldn't find that product.": 'ملقيناش المنتج ده.',
   "We can't reach the store right now. Please try again in a moment.": 'مش قادرين نوصل للمتجر دلوقتي، جرب تاني كمان شوية.',
