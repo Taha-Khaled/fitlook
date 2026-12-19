@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label'
 import { addVariantAction } from '@/lib/admin/variants/actions'
 import { NEW_VARIANT_FIELDS, type NewVariantValues, newVariantSchema } from '@/lib/admin/variants/schema'
 import type { Lookups } from '@/lib/api/admin/types'
+import { useT } from '@/lib/i18n/client'
 import type { PanelMessage } from './variants-table'
 
 interface AddVariantFormProps {
@@ -20,6 +21,7 @@ interface AddVariantFormProps {
 }
 
 function SelectField({ id, label, error, children, ...props }: Readonly<{ id: string; label: string; error?: string } & ComponentProps<'select'>>) {
+  const t = useT()
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={id}>{label}</Label>
@@ -28,7 +30,7 @@ function SelectField({ id, label, error, children, ...props }: Readonly<{ id: st
       </NativeSelect>
       {error && (
         <p id={`${id}-error`} className="text-sm text-destructive">
-          {error}
+          {t(error)}
         </p>
       )}
     </div>
@@ -37,6 +39,7 @@ function SelectField({ id, label, error, children, ...props }: Readonly<{ id: st
 
 /** A new color and size with its starting stock, from the lookups (spec FR-018). */
 export function AddVariantForm({ productId, colors, sizes, onResult }: Readonly<AddVariantFormProps>) {
+  const t = useT()
   const [pending, startTransition] = useTransition()
   const submitting = useRef(false)
   const {
@@ -57,7 +60,7 @@ export function AddVariantForm({ productId, colors, sizes, onResult }: Readonly<
         if (result.ok) {
           const color = colors.find((c) => c.id === values.colorId)?.name
           const size = sizes.find((s) => s.id === values.sizeId)?.name
-          onResult({ kind: 'status', text: `${color} / ${size} added.` })
+          onResult({ kind: 'status', text: t('{variant} added.', { variant: `${color} / ${size}` }) })
           reset()
           return
         }
@@ -65,7 +68,7 @@ export function AddVariantForm({ productId, colors, sizes, onResult }: Readonly<
           const message = result.fieldErrors?.[field]
           if (message) setError(field, { message })
         }
-        onResult({ kind: 'alert', text: result.message })
+        onResult({ kind: 'alert', text: t(result.message) })
       } finally {
         submitting.current = false
       }
@@ -75,17 +78,17 @@ export function AddVariantForm({ productId, colors, sizes, onResult }: Readonly<
   const onSubmit = (event: FormEvent<HTMLFormElement>) => handleSubmit(add)(event)
 
   return (
-    <form onSubmit={onSubmit} noValidate aria-label="Add a variant" className="grid items-start gap-3 sm:grid-cols-4">
-      <SelectField id="variant-color" label="Color" error={errors.colorId?.message} {...register('colorId', { valueAsNumber: true })}>
-        <option value="">Choose a color</option>
+    <form onSubmit={onSubmit} noValidate aria-label={t('Add a variant')} className="grid items-start gap-3 sm:grid-cols-4">
+      <SelectField id="variant-color" label={t('Color')} error={errors.colorId?.message} {...register('colorId', { valueAsNumber: true })}>
+        <option value="">{t('Choose a color')}</option>
         {colors.map((color) => (
           <option key={color.id} value={color.id}>
             {color.name}
           </option>
         ))}
       </SelectField>
-      <SelectField id="variant-size" label="Size" error={errors.sizeId?.message} {...register('sizeId', { valueAsNumber: true })}>
-        <option value="">Choose a size</option>
+      <SelectField id="variant-size" label={t('Size')} error={errors.sizeId?.message} {...register('sizeId', { valueAsNumber: true })}>
+        <option value="">{t('Choose a size')}</option>
         {sizes.map((size) => (
           <option key={size.id} value={size.id}>
             {size.name}
@@ -94,7 +97,7 @@ export function AddVariantForm({ productId, colors, sizes, onResult }: Readonly<
       </SelectField>
       <FormField
         id="variant-stock"
-        label="Starting stock"
+        label={t('Starting stock')}
         type="number"
         inputMode="numeric"
         min={0}
@@ -102,8 +105,8 @@ export function AddVariantForm({ productId, colors, sizes, onResult }: Readonly<
         error={errors.stock?.message}
         {...register('stock', { valueAsNumber: true })}
       />
-      <Button type="submit" className="sm:mt-6" disabled={pending}>
-        Add variant
+      <Button type="submit" className="sm:mt-6" disabled={pending} loading={pending}>
+        {t('Add variant')}
       </Button>
     </form>
   )

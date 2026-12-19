@@ -17,6 +17,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import type { AdminActionFailure } from '@/lib/admin/action-result'
 import { setProductStatusAction } from '@/lib/admin/products/actions'
+import { useT } from '@/lib/i18n/client'
 
 interface StatusPanelProps {
   productId: number
@@ -28,8 +29,10 @@ type Message = { kind: 'status' | 'alert'; text: string; missing?: string }
 
 /** "It has no variants and no images yet." for a `productNotReady` result (FR-014). */
 export function missingText(missing: NonNullable<AdminActionFailure['missing']>): string | undefined {
-  const parts = [missing.variants && 'no variants', missing.images && 'no images'].filter(Boolean)
-  return parts.length > 0 ? `It has ${parts.join(' and ')} yet.` : undefined
+  if (missing.variants && missing.images) return 'It has no variants and no images yet.'
+  if (missing.variants) return 'It has no variants yet.'
+  if (missing.images) return 'It has no images yet.'
+  return undefined
 }
 
 /**
@@ -37,6 +40,7 @@ export function missingText(missing: NonNullable<AdminActionFailure['missing']>)
  * store at once (spec FR-014, FR-015). The message stays after the page refreshes with the new status.
  */
 export function StatusPanel({ productId, productName, isActive }: Readonly<StatusPanelProps>) {
+  const t = useT()
   const [pending, startTransition] = useTransition()
   const [message, setMessage] = useState<Message | null>(null)
 
@@ -56,42 +60,42 @@ export function StatusPanel({ productId, productName, isActive }: Readonly<Statu
     <section aria-labelledby="product-status" className="flex flex-col gap-3 rounded-lg border p-4">
       <div className="flex flex-wrap items-center gap-3">
         <h2 id="product-status" className="font-semibold">
-          Status
+          {t('Status')}
         </h2>
-        <Badge variant={isActive ? 'default' : 'outline'}>{isActive ? 'Active' : 'Inactive'}</Badge>
+        <Badge variant={isActive ? 'default' : 'outline'}>{isActive ? t('Active') : t('Inactive')}</Badge>
       </div>
       <p className="text-sm text-muted-foreground">
-        {isActive ? 'Customers can find and buy this product.' : 'This product is hidden from the store.'}
+        {isActive ? t('Customers can find and buy this product.') : t('This product is hidden from the store.')}
       </p>
       {isActive ? (
         <AlertDialog>
           <AlertDialogTrigger asChild>
-            <Button variant="outline" className="self-start" disabled={pending}>
-              Deactivate
+            <Button variant="outline" className="self-start" disabled={pending} loading={pending}>
+              {t('Deactivate')}
             </Button>
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Deactivate {productName}?</AlertDialogTitle>
+              <AlertDialogTitle>{t('Deactivate {name}?', { name: productName })}</AlertDialogTitle>
               <AlertDialogDescription>
-                It disappears from the store at once. Customers can&apos;t find or buy it until you activate it again.
+                {t("It disappears from the store at once. Customers can't find or buy it until you activate it again.")}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>Keep it active</AlertDialogCancel>
-              <AlertDialogAction onClick={() => change(false)}>Deactivate</AlertDialogAction>
+              <AlertDialogCancel>{t('Keep it active')}</AlertDialogCancel>
+              <AlertDialogAction onClick={() => change(false)}>{t('Deactivate')}</AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
       ) : (
-        <Button className="self-start" disabled={pending} onClick={() => change(true)}>
-          Activate
+        <Button className="self-start" disabled={pending} loading={pending} onClick={() => change(true)}>
+          {t('Activate')}
         </Button>
       )}
       {message && (
         <Notice kind={message.kind}>
-          {message.text}
-          {message.missing && ` ${message.missing}`}
+          {t(message.text)}
+          {message.missing && ` ${t(message.missing)}`}
         </Notice>
       )}
     </section>

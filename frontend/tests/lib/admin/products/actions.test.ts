@@ -189,3 +189,34 @@ describe('setProductStatusAction', () => {
     )
   })
 })
+
+describe('deleteProductAction', () => {
+  it('deletes the product for good and opens the product list with a notice', async () => {
+    const { deleteProductAction } = await import('@/lib/admin/products/actions')
+    setAdminProducts([adminProduct({ id: 7 })])
+    const target = await redirectTarget(deleteProductAction({ productId: 7 }))
+    expect(target).toBe('/admin/products?notice=deleted')
+    expect(adminProducts()).toEqual([])
+    expect(callCount('DELETE /api/admin/products/:id')).toBe(1)
+    expect(revalidatePath).toHaveBeenCalledWith('/', 'layout')
+  })
+
+  it('treats a product that is already gone as deleted', async () => {
+    const { deleteProductAction } = await import('@/lib/admin/products/actions')
+    setAdminProducts([])
+    expect(await redirectTarget(deleteProductAction({ productId: 7 }))).toBe('/admin/products?notice=deleted')
+  })
+
+  it('refuses a bad id without calling the API', async () => {
+    const { deleteProductAction } = await import('@/lib/admin/products/actions')
+    expect(await deleteProductAction({ productId: 'x' })).toEqual({ ok: false, message: GENERIC_ERROR_MESSAGE })
+    expect(callCount('DELETE /api/admin/products/:id')).toBe(0)
+  })
+
+  it('shows the generic message when the store fails', async () => {
+    const { deleteProductAction } = await import('@/lib/admin/products/actions')
+    server.use(http.delete(`${API}/api/admin/products/:id`, () => HttpResponse.json({}, { status: 500 })))
+    const result = await deleteProductAction({ productId: 7 })
+    expect(result).toMatchObject({ ok: false, message: GENERIC_ERROR_MESSAGE })
+  })
+})

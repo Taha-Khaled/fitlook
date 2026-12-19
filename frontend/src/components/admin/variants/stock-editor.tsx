@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { updateStockAction } from '@/lib/admin/variants/actions'
 import { MAX_STOCK, stockSchema } from '@/lib/admin/variants/schema'
+import { useT } from '@/lib/i18n/client'
 
 interface StockEditorProps {
   productId: number
@@ -32,6 +33,7 @@ interface Conflict {
  * (drop the admin's number). A further change repeats the same choice. Nothing is retried by itself.
  */
 export function StockEditor({ productId, variantId, variantLabel, stock, version, onSaved }: Readonly<StockEditorProps>) {
+  const t = useT()
   const [value, setValue] = useState(String(stock))
   const [token, setToken] = useState(version)
   const [conflict, setConflict] = useState<Conflict | null>(null)
@@ -49,7 +51,7 @@ export function StockEditor({ productId, variantId, variantLabel, stock, version
         const result = await updateStockAction({ productId, variantId, stock: wanted, version: withVersion })
         if (result.ok) {
           setConflict(null)
-          onSaved(`Stock for ${variantLabel} saved: ${wanted}.`)
+          onSaved(t('Stock for {variant} saved: {stock}.', { variant: variantLabel, stock: wanted }))
           return
         }
         if (result.conflict) {
@@ -82,7 +84,7 @@ export function StockEditor({ productId, variantId, variantLabel, stock, version
 
   return (
     <div className="flex flex-col gap-2">
-      <form onSubmit={onSubmit} noValidate className="flex items-center gap-2" aria-label={`Stock for ${variantLabel}`}>
+      <form onSubmit={onSubmit} noValidate className="flex items-center gap-2" aria-label={t('Stock for {variant}', { variant: variantLabel })}>
         <Input
           id={inputId}
           type="number"
@@ -91,31 +93,31 @@ export function StockEditor({ productId, variantId, variantLabel, stock, version
           max={MAX_STOCK}
           step={1}
           className="w-24"
-          aria-label={`Stock for ${variantLabel}`}
+          aria-label={t('Stock for {variant}', { variant: variantLabel })}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${inputId}-error` : undefined}
           value={value}
           onChange={(event) => setValue(event.target.value)}
           disabled={conflict !== null}
         />
-        <Button type="submit" variant="outline" size="sm" disabled={pending || conflict !== null}>
-          Save
+        <Button type="submit" variant="outline" size="sm" disabled={pending || conflict !== null} loading={pending && conflict === null}>
+          {t('Save')}
         </Button>
       </form>
       {error && (
         <p id={`${inputId}-error`} role="alert" className="text-sm text-destructive">
-          {error}
+          {t(error)}
         </p>
       )}
       {conflict && (
         <div role="alert" className="flex flex-col gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-2 text-sm">
-          <p>Stock changed to {conflict.currentStock} since you opened this page.</p>
+          <p>{t('Stock changed to {stock} since you opened this page.', { stock: conflict.currentStock })}</p>
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" disabled={pending} onClick={() => save(conflict.wanted, token)}>
-              Apply {conflict.wanted} anyway
+            <Button size="sm" disabled={pending} loading={pending} onClick={() => save(conflict.wanted, token)}>
+              {t('Apply {stock} anyway', { stock: conflict.wanted })}
             </Button>
             <Button size="sm" variant="outline" disabled={pending} onClick={() => keep(conflict.currentStock)}>
-              Keep {conflict.currentStock}
+              {t('Keep {stock}', { stock: conflict.currentStock })}
             </Button>
           </div>
         </div>

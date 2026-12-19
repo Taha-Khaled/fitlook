@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Notice } from '@/components/admin/notice'
 import { StackedCell, StackedRow, StackedTable } from '@/components/admin/stacked-table'
 import type { AdminVariant, Lookups } from '@/lib/api/admin/types'
+import { useT } from '@/lib/i18n/client'
 import { AddVariantForm } from './add-variant-form'
 import { DeleteVariantButton } from './delete-variant-button'
 import { StockEditor } from './stock-editor'
@@ -28,29 +29,30 @@ const COLUMNS = ['Color', 'Size', 'SKU', 'Stock', 'Actions'] as const
  * A stock editor restarts from the server's values whenever its version changes.
  */
 export function VariantsTable({ productId, variants, colors, sizes }: Readonly<VariantsTableProps>) {
+  const t = useT()
   const [message, setMessage] = useState<PanelMessage | null>(null)
   const saved = (text: string) => setMessage({ kind: 'status', text })
 
   return (
     <section aria-labelledby="product-variants" className="flex flex-col gap-4">
       <h2 id="product-variants" className="text-lg font-semibold">
-        Variants
+        {t('Variants')}
       </h2>
       {message && <Notice kind={message.kind}>{message.text}</Notice>}
       {variants.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No variants yet. Add one below.</p>
+        <p className="text-sm text-muted-foreground">{t('No variants yet. Add one below.')}</p>
       ) : (
-        <StackedTable label="Variants" columns={COLUMNS} hiddenHeaders={['Actions']}>
+        <StackedTable label={t('Variants')} columns={COLUMNS.map((column) => t(column))} hiddenHeaders={[t('Actions')]}>
           {variants.map((variant) => {
             const label = `${variant.colorName} / ${variant.sizeName}`
             return (
               <StackedRow key={variant.id}>
-                <StackedCell label="Color">{variant.colorName}</StackedCell>
-                <StackedCell label="Size">{variant.sizeName}</StackedCell>
-                <StackedCell label="SKU">
+                <StackedCell label={t('Color')}>{variant.colorName}</StackedCell>
+                <StackedCell label={t('Size')}>{variant.sizeName}</StackedCell>
+                <StackedCell label={t('SKU')}>
                   <span className="font-mono text-xs">{variant.sku}</span>
                 </StackedCell>
-                <StackedCell label="Stock">
+                <StackedCell label={t('Stock')}>
                   <StockEditor
                     key={variant.version}
                     productId={productId}
@@ -61,7 +63,7 @@ export function VariantsTable({ productId, variants, colors, sizes }: Readonly<V
                     onSaved={saved}
                   />
                 </StackedCell>
-                <StackedCell label="Actions">
+                <StackedCell label={t('Actions')}>
                   <DeleteVariantButton
                     productId={productId}
                     variantId={variant.id}

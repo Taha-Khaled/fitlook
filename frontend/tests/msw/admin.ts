@@ -534,6 +534,14 @@ export const adminHandlers = [
   http.put(api('/api/admin/products/:id'), ({ request, params }) =>
     guarded('PUT /api/admin/products/:id', () => updateProduct(request, params.id))(request),
   ),
+  http.delete(api('/api/admin/products/:id'), ({ request, params }) =>
+    guarded('DELETE /api/admin/products/:id', () => {
+      const product = findProduct(params.id)
+      if (!product) return productNotFound()
+      state.products = state.products.filter((p) => p !== product)
+      return new HttpResponse(null, { status: 204 })
+    })(request),
+  ),
   http.patch(api('/api/admin/products/:id/status'), ({ request, params }) =>
     guarded('PATCH /api/admin/products/:id/status', () => setStatus(request, params.id))(request),
   ),
