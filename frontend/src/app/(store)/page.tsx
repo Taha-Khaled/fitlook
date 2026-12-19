@@ -16,9 +16,9 @@ export default async function HomePage() {
   return (
     <div className="flex flex-col gap-12">
       <section className="flex flex-col items-start gap-4 rounded-xl bg-muted px-6 py-10 sm:px-10 sm:py-14">
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{t('Clothes and shoes for every day')}</h1>
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{t('Everyday style, no fuss.')}</h1>
         <p className="max-w-prose text-muted-foreground">
-          {t('Prices in EGP, cash on delivery across Egypt.')}
+          {t('Pick the piece, size and color, and order directly in a few simple steps.')}
         </p>
         <Button asChild size="lg">
           <Link href="/products">
