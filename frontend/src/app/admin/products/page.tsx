@@ -49,7 +49,7 @@ export default async function AdminProductsPage({ searchParams }: Readonly<Produ
       {result.items.length === 0 ? (
         <p>{t('No products match these filters.')}</p>
       ) : (
-        <ProductTable products={result.items} />
+        <ProductTable products={result.items} t={t} />
       )}
       <AdminPagination
         t={t}

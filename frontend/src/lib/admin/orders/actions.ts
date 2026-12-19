@@ -8,6 +8,7 @@ import { isUrlId } from '@/lib/admin/id'
 import { changeOrderStatus } from '@/lib/api/admin/orders'
 import { isApiError } from '@/lib/api/errors'
 import { GENERIC_ERROR_MESSAGE } from '@/lib/api/error-messages'
+import { getT } from '@/lib/i18n/server'
 import { orderStatusLabel } from '@/lib/orders/status'
 import { ORDER_STATUSES } from './list-query'
 
@@ -41,5 +42,6 @@ export async function changeOrderStatusAction(input: unknown): Promise<AdminActi
   }
 
   revalidatePath('/', 'layout')
-  return { ok: true, notice: `The order is now ${orderStatusLabel(status)}.` }
+  const t = await getT()
+  return { ok: true, notice: t('The order is now {status}.', { status: t(orderStatusLabel(status)) }) }
 }

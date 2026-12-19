@@ -1,3 +1,5 @@
+'use client'
+
 import Link from 'next/link'
 import { NativeSelect } from '@/components/admin/native-select'
 import { Button } from '@/components/ui/button'
@@ -5,6 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import type { AdminProductListQuery } from '@/lib/admin/products/list-query'
 import type { AdminProductSort, Lookups } from '@/lib/api/admin/types'
+import { useT } from '@/lib/i18n/client'
 import { ChildCategoryOptions } from './child-category-options'
 
 const SORT_LABELS: Record<AdminProductSort, string> = {
@@ -35,43 +38,44 @@ interface ProductFiltersProps {
  * values the server cannot read fall back to their defaults one by one.
  */
 export function ProductFilters({ query, categories }: Readonly<ProductFiltersProps>) {
+  const t = useT()
   return (
-    <form action="/admin/products" method="get" aria-label="Filter products" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <form action="/admin/products" method="get" aria-label={t('Filter products')} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <div className="flex flex-col gap-1.5 lg:col-span-2">
-        <Label htmlFor="filter-search">Search</Label>
-        <Input id="filter-search" name="search" type="search" maxLength={100} defaultValue={query.search} placeholder="Name, slug or SKU" />
+        <Label htmlFor="filter-search">{t('Search')}</Label>
+        <Input id="filter-search" name="search" type="search" maxLength={100} defaultValue={query.search} placeholder={t('Name, slug or SKU')} />
       </div>
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="filter-category">Category</Label>
+        <Label htmlFor="filter-category">{t('Category')}</Label>
         <NativeSelect id="filter-category" name="categoryId" defaultValue={query.categoryId?.toString() ?? ''}>
-          <option value="">All categories</option>
+          <option value="">{t('All categories')}</option>
           <ChildCategoryOptions categories={categories} />
         </NativeSelect>
       </div>
       {FLAGS.map((flag) => (
         <div key={flag.name} className="flex flex-col gap-1.5">
-          <Label htmlFor={`filter-${flag.name}`}>{flag.label}</Label>
+          <Label htmlFor={`filter-${flag.name}`}>{t(flag.label)}</Label>
           <NativeSelect id={`filter-${flag.name}`} name={flag.name} defaultValue={flagValue(query[flag.name])}>
-            <option value="">Any</option>
-            <option value="true">{flag.yes}</option>
-            <option value="false">{flag.no}</option>
+            <option value="">{t('Any')}</option>
+            <option value="true">{t(flag.yes)}</option>
+            <option value="false">{t(flag.no)}</option>
           </NativeSelect>
         </div>
       ))}
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="filter-sort">Sort by</Label>
+        <Label htmlFor="filter-sort">{t('Sort by')}</Label>
         <NativeSelect id="filter-sort" name="sort" defaultValue={query.sort}>
           {Object.entries(SORT_LABELS).map(([value, label]) => (
             <option key={value} value={value}>
-              {label}
+              {t(label)}
             </option>
           ))}
         </NativeSelect>
       </div>
       <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-1">
-        <Button type="submit">Apply</Button>
+        <Button type="submit">{t('Apply')}</Button>
         <Button asChild variant="ghost">
-          <Link href="/admin/products">Clear</Link>
+          <Link href="/admin/products">{t('Clear')}</Link>
         </Button>
       </div>
     </form>

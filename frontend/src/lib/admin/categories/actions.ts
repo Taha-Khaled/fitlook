@@ -7,6 +7,7 @@ import { apiFailure } from '@/lib/admin/api-failure'
 import { isUrlId } from '@/lib/admin/id'
 import { createCategory, deleteCategory, renameCategory } from '@/lib/api/admin/categories'
 import { GENERIC_ERROR_MESSAGE } from '@/lib/api/error-messages'
+import { getT } from '@/lib/i18n/server'
 import { categoryCreateSchema, categoryRenameSchema } from './schema'
 
 // Categories (specs/007-frontend-admin/contracts/server-actions.md "Categories"). After a change the
@@ -45,7 +46,8 @@ export async function createCategoryAction(input: unknown): Promise<AdminActionR
   }
 
   revalidatePath('/', 'layout')
-  return { ok: true, notice: `${name} created with the slug ${slug}.` }
+  const t = await getT()
+  return { ok: true, notice: t('{name} created with the slug {slug}.', { name, slug }) }
 }
 
 /** Renames a category; its slug and parent stay as they are. */
@@ -62,7 +64,8 @@ export async function renameCategoryAction(input: unknown): Promise<AdminActionR
   }
 
   revalidatePath('/', 'layout')
-  return { ok: true, notice: `Renamed to ${name}. The slug stays ${slug}.` }
+  const t = await getT()
+  return { ok: true, notice: t('Renamed to {name}. The slug stays {slug}.', { name, slug }) }
 }
 
 /** Deletes a category that has no products and no subcategories. */

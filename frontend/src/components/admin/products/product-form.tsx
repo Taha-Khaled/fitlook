@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import type { AdminActionFailure } from '@/lib/admin/action-result'
+import { useT } from '@/lib/i18n/client'
 import { createProductAction, updateProductAction } from '@/lib/admin/products/actions'
 import { PRODUCT_FIELDS, type ProductFormValues, productSchema, toCompareAtPrice } from '@/lib/admin/products/schema'
 import { slugify } from '@/lib/admin/slugify'
@@ -32,12 +33,13 @@ interface ProductFormProps {
 const EMPTY: Partial<ProductFormValues> = { name: '', slug: '', description: '', compareAtPrice: null, isFeatured: false }
 
 function SlugHint({ editing, name, slug }: Readonly<{ editing: boolean; name: string; slug: string }>) {
+  const t = useT()
   if (slug.trim() !== '') return null
-  if (editing) return <p className="text-sm text-muted-foreground">{SLUG_KEPT_MESSAGE}</p>
+  if (editing) return <p className="text-sm text-muted-foreground">{t(SLUG_KEPT_MESSAGE)}</p>
   const preview = slugify(name)
   return (
     <p className="text-sm text-muted-foreground">
-      {preview ? `Leave empty to use: ${preview}` : 'Leave empty to generate it from the name.'}
+      {preview ? t('Leave empty to use: {slug}', { slug: preview }) : t('Leave empty to generate it from the name.')}
     </p>
   )
 }
@@ -49,6 +51,7 @@ function SlugHint({ editing, name, slug }: Readonly<{ editing: boolean; name: st
  * stays on every failure.
  */
 export function ProductForm({ categories, product }: Readonly<ProductFormProps>) {
+  const t = useT()
   const editing = product !== undefined
   const [formError, setFormError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
@@ -95,16 +98,16 @@ export function ProductForm({ categories, product }: Readonly<ProductFormProps>)
   const onSubmit = (event: FormEvent<HTMLFormElement>) => handleSubmit(save)(event)
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex max-w-2xl flex-col gap-4" aria-label="Product details">
+    <form onSubmit={onSubmit} noValidate className="flex max-w-2xl flex-col gap-4" aria-label={t('Product details')}>
       <FormError message={formError} />
-      {saved && <Notice kind="status">{SAVED_MESSAGE}</Notice>}
-      <FormField id="product-name" label="Name" error={errors.name?.message} {...register('name')} />
+      {saved && <Notice kind="status">{t(SAVED_MESSAGE)}</Notice>}
+      <FormField id="product-name" label={t('Name')} error={errors.name?.message} {...register('name')} />
       <div className="flex flex-col gap-1.5">
-        <FormField id="product-slug" label="Slug (optional)" error={errors.slug?.message} {...register('slug')} />
+        <FormField id="product-slug" label={t('Slug (optional)')} error={errors.slug?.message} {...register('slug')} />
         <SlugHint editing={editing} name={name ?? ''} slug={slug ?? ''} />
       </div>
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="product-description">Description</Label>
+        <Label htmlFor="product-description">{t('Description')}</Label>
         <Textarea
           id="product-description"
           rows={4}
@@ -114,13 +117,13 @@ export function ProductForm({ categories, product }: Readonly<ProductFormProps>)
         />
         {errors.description && (
           <p id="product-description-error" className="text-sm text-destructive">
-            {errors.description.message}
+            {t(errors.description.message ?? '')}
           </p>
         )}
       </div>
       <FormField
         id="product-price"
-        label="Price (EGP)"
+        label={t('Price (EGP)')}
         type="number"
         inputMode="decimal"
         step="0.01"
@@ -131,7 +134,7 @@ export function ProductForm({ categories, product }: Readonly<ProductFormProps>)
       <div className="flex flex-col gap-1.5">
         <FormField
           id="product-compare-at-price"
-          label="Price before discount (EGP, optional)"
+          label={t('Price before discount (EGP, optional)')}
           type="number"
           inputMode="decimal"
           step="0.01"
@@ -139,31 +142,31 @@ export function ProductForm({ categories, product }: Readonly<ProductFormProps>)
           error={errors.compareAtPrice?.message}
           {...register('compareAtPrice', { setValueAs: toCompareAtPrice })}
         />
-        <p className="text-sm text-muted-foreground">Shown crossed out next to the price. No discount when empty.</p>
+        <p className="text-sm text-muted-foreground">{t('Shown crossed out next to the price. No discount when empty.')}</p>
       </div>
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="product-category">Category</Label>
+        <Label htmlFor="product-category">{t('Category')}</Label>
         <NativeSelect
           id="product-category"
           aria-invalid={errors.categoryId ? true : undefined}
           aria-describedby={errors.categoryId ? 'product-category-error' : undefined}
           {...register('categoryId', { valueAsNumber: true })}
         >
-          <option value="">Choose a category</option>
+          <option value="">{t('Choose a category')}</option>
           <ChildCategoryOptions categories={categories} />
         </NativeSelect>
         {errors.categoryId && (
           <p id="product-category-error" className="text-sm text-destructive">
-            {errors.categoryId.message}
+            {t(errors.categoryId.message ?? '')}
           </p>
         )}
       </div>
       <div className="flex items-center gap-2">
         <input id="product-featured" type="checkbox" className="size-4 accent-primary" {...register('isFeatured')} />
-        <Label htmlFor="product-featured">Featured</Label>
+        <Label htmlFor="product-featured">{t('Featured')}</Label>
       </div>
-      <Button type="submit" className="self-start" disabled={pending}>
-        {editing ? 'Save details' : 'Create product'}
+      <Button type="submit" className="self-start" disabled={pending} loading={pending}>
+        {editing ? t('Save details') : t('Create product')}
       </Button>
     </form>
   )
