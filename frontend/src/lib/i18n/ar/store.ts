@@ -41,8 +41,8 @@ export const storeArabic: Record<string, string> = {
   'Dismiss': 'اقفل',
 
   // Home page
-  'Clothes and shoes for every day': 'هدوم وجزم لكل يوم',
-  'Prices in EGP, cash on delivery across Egypt.': 'الأسعار بالجنيه، والدفع عند الاستلام في كل مصر.',
+  'Clothes and shoes for every day': 'ستايل يومي من غير تعقيد.',
+  'Prices in EGP, cash on delivery across Egypt.': 'اختار القطعة، المقاس، اللون، واطلب مباشرة في خطوات بسيطة.',
   'Shop all products': 'اتسوق كل المنتجات',
   'Shop by category': 'اتسوق حسب القسم',
   'Featured products': 'منتجات مميزة',
