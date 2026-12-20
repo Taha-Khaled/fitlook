@@ -44,7 +44,6 @@ export const storeArabic: Record<string, string> = {
 
   // Home page
   'Everyday style, no fuss.': 'ستايل يومي من غير تعقيد.',
-  'Pick the piece, size and color, and order directly in a few simple steps.': 'اختار القطعة، المقاس، اللون، واطلب مباشرة في خطوات بسيطة.',
   'Shop all products': 'اتسوق كل المنتجات',
   'Shop by category': 'اتسوق حسب القسم',
   'Featured products': 'منتجات مميزة',

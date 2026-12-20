@@ -26,19 +26,9 @@ export default async function HomePage() {
           sizes="(min-width: 1280px) 1248px, 100vw"
           className="-z-10 object-cover object-[70%_center]"
         />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 -z-10 bg-gradient-to-r from-black/75 via-black/40 to-black/10 rtl:bg-gradient-to-l"
-        />
-        <div className="flex min-h-[22rem] flex-col items-start justify-center gap-4 px-6 py-12 text-white sm:min-h-[28rem] sm:px-10 lg:min-h-[32rem]">
-          <h1 className="max-w-md text-3xl font-semibold tracking-tight sm:text-5xl">
-            {t("Everyday style, no fuss.")}
-          </h1>
-          <p className="max-w-sm text-white/85">
-            {t(
-              "Pick the piece, size and color, and order directly in a few simple steps.",
-            )}
-          </p>
+        <div className="flex min-h-[22rem] flex-col items-start justify-end px-6 py-8 sm:min-h-[28rem] sm:px-10 sm:py-10 lg:min-h-[32rem]">
+          {/* No visible text on the photo; the heading stays for screen readers and search engines. */}
+          <h1 className="sr-only">{t("Everyday style, no fuss.")}</h1>
           <Button asChild size="lg" className="bg-white text-neutral-900 hover:bg-white/90">
             <Link href="/products">
               {t("Shop all products")}
