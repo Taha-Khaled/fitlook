@@ -28,6 +28,8 @@ export const storeArabic: Record<string, string> = {
   'Footer': 'آخر الصفحة',
   'All products': 'كل المنتجات',
   'Clothes and shoes. All prices in EGP. Cash on delivery.': 'هدوم وجزم. كل الأسعار بالجنيه. والدفع عند الاستلام.',
+  'Follow us': 'تابعنا',
+  '{name} (opens in a new tab)': '{name} (بيفتح في تاب جديدة)',
 
   // Guest cart merge notice after login
   'Some items from your cart changed:': 'فيه حاجات في سلتك اتغيرت:',
@@ -46,6 +48,7 @@ export const storeArabic: Record<string, string> = {
   'Shop all products': 'اتسوق كل المنتجات',
   'Shop by category': 'اتسوق حسب القسم',
   'Featured products': 'منتجات مميزة',
+  'Two people relaxing on a sofa in Fit Look hoodies and sweatpants': 'اتنين قاعدين على كنبة لابسين هوديز وسويت بانتس من Fit Look',
 
   // Product list
   'Products': 'المنتجات',

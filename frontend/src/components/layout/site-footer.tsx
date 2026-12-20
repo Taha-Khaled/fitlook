@@ -6,6 +6,7 @@ import type { CategoryNode } from '@/lib/api/types'
 import { categoryHref } from '@/lib/catalog/product-query'
 import { useT } from '@/lib/i18n/client'
 import { STORE_LOGO, STORE_NAME } from '@/lib/site'
+import { SocialLinks } from './social-links'
 
 export function SiteFooter({ categories = [] }: Readonly<{ categories?: CategoryNode[] }>) {
   const t = useT()
@@ -21,6 +22,9 @@ export function SiteFooter({ categories = [] }: Readonly<{ categories?: Category
             className="mb-2 h-8 w-auto mix-blend-multiply"
           />
           <p>{t('Clothes and shoes. All prices in EGP. Cash on delivery.')}</p>
+          <div className="mt-4">
+            <SocialLinks t={t} />
+          </div>
         </div>
         <nav aria-label={t('Footer')}>
           <ul className="flex flex-wrap gap-x-4 gap-y-2">

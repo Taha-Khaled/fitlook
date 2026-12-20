@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { getCategoriesOrEmpty, getProducts } from "@/lib/api/catalog";
 import { categoryHref, PAGE_SIZE } from "@/lib/catalog/product-query";
 import { getT } from "@/lib/i18n/server";
-import { STORE_LOGO } from "@/lib/site";
+import { HERO_IMAGE } from "@/lib/site";
 
 export default async function HomePage() {
   const [featured, categories, t] = await Promise.all([
@@ -17,32 +17,35 @@ export default async function HomePage() {
 
   return (
     <div className="flex flex-col gap-12">
-      <section className="flex flex-col-reverse items-start gap-6 rounded-xl bg-muted px-6 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-10 sm:py-14">
-        <div className="flex flex-col items-start gap-4">
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+      <section className="relative isolate overflow-hidden rounded-xl bg-neutral-900">
+        <Image
+          src={HERO_IMAGE.src}
+          alt={t("Two people relaxing on a sofa in Fit Look hoodies and sweatpants")}
+          fill
+          priority
+          sizes="(min-width: 1280px) 1248px, 100vw"
+          className="-z-10 object-cover object-[70%_center]"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 -z-10 bg-gradient-to-r from-black/75 via-black/40 to-black/10 rtl:bg-gradient-to-l"
+        />
+        <div className="flex min-h-[22rem] flex-col items-start justify-center gap-4 px-6 py-12 text-white sm:min-h-[28rem] sm:px-10 lg:min-h-[32rem]">
+          <h1 className="max-w-md text-3xl font-semibold tracking-tight sm:text-5xl">
             {t("Everyday style, no fuss.")}
           </h1>
-          <p className="max-w-prose text-muted-foreground">
+          <p className="max-w-sm text-white/85">
             {t(
               "Pick the piece, size and color, and order directly in a few simple steps.",
             )}
           </p>
-          <Button asChild size="lg">
+          <Button asChild size="lg" className="bg-white text-neutral-900 hover:bg-white/90">
             <Link href="/products">
               {t("Shop all products")}
               <ArrowRight aria-hidden="true" className="rtl:rotate-180" />
             </Link>
           </Button>
         </div>
-        {/* The store's name is already the header logo's text; this one is decoration. */}
-        <Image
-          src={STORE_LOGO.src}
-          alt=""
-          width={STORE_LOGO.width}
-          height={STORE_LOGO.height}
-          priority
-          className="h-20 w-auto shrink-0 sm:h-32"
-        />
       </section>
 
       {categories.length > 0 && (

@@ -21,4 +21,18 @@ describe('SiteFooter', () => {
     ])
     expect(within(nav).getByRole('link', { name: 'Men' })).toHaveAttribute('href', '/products?category=men')
   })
+
+  it('links to WhatsApp, Instagram and Facebook in new tabs', () => {
+    render(<SiteFooter />)
+    const social = screen.getByRole('list', { name: 'Follow us' })
+    expect(within(social).getAllByRole('link').map((link) => [link.getAttribute('aria-label'), link.getAttribute('href')])).toEqual([
+      ['WhatsApp (opens in a new tab)', 'https://wa.me/201130909159'],
+      ['Instagram (opens in a new tab)', 'https://www.instagram.com/fit__look'],
+      ['Facebook (opens in a new tab)', 'https://www.facebook.com/people/FitLook/61595682506416/'],
+    ])
+    for (const link of within(social).getAllByRole('link')) {
+      expect(link).toHaveAttribute('target', '_blank')
+      expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+    }
+  })
 })
