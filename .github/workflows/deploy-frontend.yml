@@ -1,0 +1,120 @@
+# Builds the Next.js storefront and uploads it to MonsterASP over FTPS.
+#
+# MonsterASP runs the standalone build with `node server.js` behind IIS (HttpPlatformHandler).
+# The server's web.config holds the runtime settings (PORT, API_BASE_URL, SITE_URL, META_PIXEL_ID…)
+# and is never uploaded or touched by this workflow.
+#
+# Setup (Settings → Secrets and variables → Actions):
+#   Secrets:   FTP_SERVER    e.g. site118988.siteasp.net
+#              FTP_USERNAME  e.g. site118988
+#              FTP_PASSWORD  the FTP account's password (MonsterASP control panel → FTP accounts)
+#   Variables (optional, default to the live backend):
+#              API_BASE_URL, IMAGES_BASE_URL
+
+name: Deploy frontend to MonsterASP
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/deploy-frontend.yml'
+  workflow_dispatch:
+
+# Never run two deploys at once; a newer push waits for the running one.
+concurrency:
+  group: deploy-monsterasp
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      API_BASE_URL: ${{ vars.API_BASE_URL || 'https://fitbe.doasp.net' }}
+      IMAGES_BASE_URL: ${{ vars.IMAGES_BASE_URL || 'https://fitbe.doasp.net' }}
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck, lint and test
+        run: |
+          npm run typecheck
+          npm run lint
+          npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Assemble the standalone server
+        run: |
+          OUT=.next/standalone
+          cp -R public "$OUT/"
+          mkdir -p "$OUT/.next"
+          cp -R .next/static "$OUT/.next/"
+          # The runner is Linux but MonsterASP is Windows x64: swap sharp's native binaries.
+          SHARP_VERSION=$(node -p "require('./$OUT/node_modules/sharp/package.json').version")
+          npm install --prefix /tmp/sharp-win --no-save --no-package-lock --os=win32 --cpu=x64 "sharp@$SHARP_VERSION"
+          rm -rf "$OUT"/node_modules/@img/sharp-linux* "$OUT"/node_modules/@img/sharp-libvips-linux*
+          cp -R /tmp/sharp-win/node_modules/@img/sharp-win32-x64 "$OUT/node_modules/@img/"
+          ls "$OUT/node_modules/@img"
+
+      - name: Take the site offline while uploading
+        run: |
+          echo '<html><body>Updating Fit Look, back in a minute.</body></html>' > /tmp/app_offline.htm
+          curl --fail -sS --ssl-reqd --user "$FTP_USERNAME:$FTP_PASSWORD" \
+            -T /tmp/app_offline.htm "ftp://$FTP_SERVER/wwwroot/app_offline.htm"
+          # Give IIS a moment to stop node so it releases its files.
+          sleep 10
+
+      - name: Upload changed files
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          local-dir: frontend/.next/standalone/
+          server-dir: wwwroot/
+          # Overrides the default exclude list, which would skip node_modules.
+          exclude: |
+            **/.git*
+            **/.git*/**
+            web.config
+            logs/**
+            app_offline.htm
+
+      # Runs even after a failed upload, so a failure never leaves the site on the offline page.
+      - name: Bring the site back online
+        if: always()
+        run: |
+          curl -sS --ssl-reqd --user "$FTP_USERNAME:$FTP_PASSWORD" \
+            "ftp://$FTP_SERVER/" -Q "DELE /wwwroot/app_offline.htm" -o /dev/null || true
+
+      - name: Check the live site
+        run: |
+          for i in 1 2 3 4 5 6; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 60 https://fitlook.runasp.net/ || true)
+            echo "attempt $i: HTTP $code"
+            [ "$code" = "200" ] && exit 0
+            sleep 15
+          done
+          exit 1
